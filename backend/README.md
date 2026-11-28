@@ -41,6 +41,7 @@ npx wrangler deploy
 - Configure Cloudflare rate limiting for `/player` at the edge; this Worker does not claim to implement a distributed rate limiter.
 - Monitor Supabase Auth and Worker errors. Auth service failures return HTTP 503; invalid/missing tokens return HTTP 401.
 - The request body is capped at 64 KiB and collections at 500 items.
+- Legacy D1 records keyed by browser-generated UUIDs are not automatically reassigned to Supabase user IDs. Preserve a backup and design a verified one-time migration before production rollout; do not silently discard existing saves.
 - Do not deploy until `ALLOWED_ORIGINS`, `SUPABASE_URL`, and `SUPABASE_PUBLISHABLE_KEY` are configured and the browser origin has been tested.
 
 ## Secrets
