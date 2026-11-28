@@ -1,5 +1,6 @@
 import Fastify, { type FastifyInstance } from "fastify";
 import type { Pool } from "pg";
+import { IdentityNotProvisionedError, InvalidTokenError } from "./auth.js";
 import { canCreateTask, canReadWorkspace } from "./permissions.js";
 import { createTaskSchema, listTasksQuerySchema, taskParamsSchema } from "./schemas.js";
 import type { Membership, Principal, TokenVerifier } from "./types.js";
@@ -51,8 +52,15 @@ export function buildApp(deps: AppDependencies): FastifyInstance {
     }
     try {
       request.principal = await deps.tokenVerifier.verify(authorization.slice(7));
-    } catch {
-      return reply.code(401).send({ error: "INVALID_TOKEN", message: "Token invalid or expired" });
+    } catch (error) {
+      if (error instanceof InvalidTokenError) {
+        return reply.code(401).send({ error: "INVALID_TOKEN", message: "Token invalid or expired" });
+      }
+      if (error instanceof IdentityNotProvisionedError) {
+        return reply.code(403).send({ error: "IDENTITY_NOT_PROVISIONED" });
+      }
+      request.log.error({ err: error }, "identity verification service failed");
+      return reply.code(503).send({ error: "AUTHENTICATION_UNAVAILABLE" });
     }
   });
 
