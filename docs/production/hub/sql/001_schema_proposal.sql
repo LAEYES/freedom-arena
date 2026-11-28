@@ -192,18 +192,18 @@ for insert to authenticated with check (
   created_by = (select auth.uid()) and exists (
     select 1 from public.fa_workspace_memberships m
     where m.workspace_id = fa_tasks.workspace_id and m.user_id = (select auth.uid())
-      and (m.role in ('owner','producer') or (m.role = 'office_lead' and m.office_code = office_code))
+      and (m.role in ('owner','producer') or (m.role = 'office_lead' and m.office_code = fa_tasks.office_code))
   )
 );
 create policy fa_tasks_update_authorized on public.fa_tasks
 for update to authenticated using (
   exists (select 1 from public.fa_workspace_memberships m
     where m.workspace_id = fa_tasks.workspace_id and m.user_id = (select auth.uid())
-      and (m.role in ('owner','producer') or (m.role = 'office_lead' and m.office_code = office_code)))
+      and (m.role in ('owner','producer') or (m.role = 'office_lead' and m.office_code = fa_tasks.office_code)))
 ) with check (
   exists (select 1 from public.fa_workspace_memberships m
     where m.workspace_id = fa_tasks.workspace_id and m.user_id = (select auth.uid())
-      and (m.role in ('owner','producer') or (m.role = 'office_lead' and m.office_code = office_code)))
+      and (m.role in ('owner','producer') or (m.role = 'office_lead' and m.office_code = fa_tasks.office_code)))
 );
 create policy fa_tasks_delete_producer on public.fa_tasks
 for delete to authenticated using (
@@ -234,15 +234,15 @@ for select to authenticated using (exists (
 create policy fa_assets_insert_lead on public.fa_assets
 for insert to authenticated with check (created_by = (select auth.uid()) and exists (
   select 1 from public.fa_workspace_memberships m where m.workspace_id = fa_assets.workspace_id and m.user_id = (select auth.uid())
-    and (m.role in ('owner','producer') or (m.role = 'office_lead' and m.office_code = office_code))
+    and (m.role in ('owner','producer') or (m.role = 'office_lead' and m.office_code = fa_assets.office_code))
 ));
 create policy fa_assets_update_lead on public.fa_assets
 for update to authenticated using (exists (
   select 1 from public.fa_workspace_memberships m where m.workspace_id = fa_assets.workspace_id and m.user_id = (select auth.uid())
-    and (m.role in ('owner','producer') or (m.role = 'office_lead' and m.office_code = office_code))
+    and (m.role in ('owner','producer') or (m.role = 'office_lead' and m.office_code = fa_assets.office_code))
 )) with check (exists (
   select 1 from public.fa_workspace_memberships m where m.workspace_id = fa_assets.workspace_id and m.user_id = (select auth.uid())
-    and (m.role in ('owner','producer') or (m.role = 'office_lead' and m.office_code = office_code))
+    and (m.role in ('owner','producer') or (m.role = 'office_lead' and m.office_code = fa_assets.office_code))
 ));
 
 create policy fa_risks_select_member on public.fa_risks
