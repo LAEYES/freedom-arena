@@ -132,3 +132,7 @@ Chaque bureau reste une fonction de responsabilité. Cette organisation document
 ## 14. Limites initiales
 
 Ce référentiel crée le cadre de travail et les procédures. Il ne crée pas automatiquement des employés, des agents autonomes, des assets 3D, ni une intégration dans le moteur. Les capacités réelles doivent être démontrées par des commits, builds, captures et résultats de tests.
+
+## 15. Centre de pilotage de production
+
+Le [FA-PRODUCTION-HUB-001](../hub/README.md) définit les registres transverses, les dépendances, les contrôles qualité, les niveaux de preuve et les modèles de reporting. Il s'agit actuellement d'une spécification documentaire versionnée, pas encore d'une application ou d'un tableau de bord automatisé.
