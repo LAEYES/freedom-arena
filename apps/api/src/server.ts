@@ -12,6 +12,7 @@ const envSchema = z.object({
   AUTH_ISSUER: z.string().url(),
   AUTH_AUDIENCE: z.string().min(1),
   AUTH_JWKS_URL: z.string().url(),
+  CORS_ORIGIN: z.string().default("http://localhost:5173"),
 });
 
 const env = envSchema.parse(process.env);
@@ -25,6 +26,7 @@ const pool = new Pool({
 
 const app = buildApp({
   pool,
+  corsOrigins: env.CORS_ORIGIN.split(",").map((origin) => origin.trim()).filter(Boolean),
   tokenVerifier: createOidcVerifier({
     issuer: env.AUTH_ISSUER,
     audience: env.AUTH_AUDIENCE,
