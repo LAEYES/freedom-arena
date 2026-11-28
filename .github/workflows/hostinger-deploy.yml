@@ -33,13 +33,13 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: SamKirkland/FTP-Deploy-Action@v4.3.6
         with:
-          server: ftp.freedom-arena.fr
+          server: 92.113.24.10
           username: u700346517.MRIC
           password: ${{ secrets.HOSTINGER_FTP_PASSWORD }}
           protocol: ftp
           port: 21
           local-dir: web/dist/
-          server-dir: /home/u700346517/domains/energieuniverse.com/public_html/freedom-arena/
+          server-dir: /public_html/freedom-arena/
           dangerous-clean-slate: false
           exclude: |
             **/.git*
