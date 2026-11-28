@@ -223,7 +223,7 @@ export default {
           id,name,level,xp,faction,victories,zone_id,exploration_count,last_discovery,
           arena_wins,equipped_card_id,fusion_materials,world_threat,world_resources,
           world_tile,visited_poi_ids,faction_states,npc_memories,quests,cards,updated_at
-        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
+        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
         ON CONFLICT(id) DO UPDATE SET
           name=excluded.name,level=excluded.level,xp=excluded.xp,faction=excluded.faction,
           victories=excluded.victories,zone_id=excluded.zone_id,exploration_count=excluded.exploration_count,
