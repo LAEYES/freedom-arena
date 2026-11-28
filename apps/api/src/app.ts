@@ -77,6 +77,16 @@ export function buildApp(deps: AppDependencies): FastifyInstance {
 
   app.get("/health", async () => ({ status: "ok", service: "freedom-arena-api" }));
 
+  app.get("/ready", async (_request, reply) => {
+    try {
+      await deps.pool.query("select 1");
+      return { status: "ready", database: "reachable" };
+    } catch (error) {
+      app.log.error({ err: error }, "readiness check failed");
+      return reply.code(503).send({ status: "not_ready", database: "unavailable" });
+    }
+  });
+
   app.get("/api/v1/workspaces/:workspaceId/tasks", async (request, reply) => {
     const params = taskParamsSchema.safeParse(request.params);
     const query = listTasksQuerySchema.safeParse(request.query);
