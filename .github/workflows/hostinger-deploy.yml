@@ -1,4 +1,4 @@
-# Hostinger deploy for freedom-arena.fr
+# Hostinger deploy for energieuniverse.com/freedom-arena
 name: Hostinger Deploy
 
 on:
@@ -39,7 +39,7 @@ jobs:
           protocol: ftp
           port: 21
           local-dir: web/dist/
-          server-dir: /home/u700346517/domains/freedom-arena.fr/public_html/
+          server-dir: /home/u700346517/domains/energieuniverse.com/public_html/freedom-arena/
           dangerous-clean-slate: false
           exclude: |
             **/.git*
