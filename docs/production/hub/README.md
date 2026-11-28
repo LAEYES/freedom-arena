@@ -47,11 +47,12 @@ Niveaux de preuve : E0 déclaration, E1 référence, E2 exécution, E3 reproduct
 ## Architecture backend
 
 - [Architecture backend indépendante du fournisseur](./backend-architecture.md)
+- [Code API Node.js/TypeScript](../../../apps/api/README.md) — premier incrément, non déployé
 - [Architecture données et sécurité](./database-architecture.md)
 - [Schéma PostgreSQL portable](./sql/001_schema_proposal.sql) — proposition, non appliquée
 - [Plan de tests PostgreSQL/API](./database-test-plan.md) — non exécuté
 
-**Choix candidat :** Scaleway Managed PostgreSQL en région Paris. API Node.js/TypeScript, identité OIDC, stockage S3 et WebSocket. Scaleway n'a pas été provisionné et aucune base/API n'est actuellement déployée.
+**Choix candidat :** Scaleway Managed PostgreSQL en région Paris. API Node.js/TypeScript, identité OIDC, stockage S3 et WebSocket. Scaleway n'a pas été provisionné. Le code du premier incrément API existe dans `apps/api/`, mais il n'est pas encore validé par exécution CI ni déployé.
 
 ## Gouvernance
 
