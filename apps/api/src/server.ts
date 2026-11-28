@@ -31,7 +31,10 @@ const app = buildApp({
     jwksUrl: env.AUTH_JWKS_URL,
   }, async (issuer, subject) => {
     const result = await pool.query<{ user_id: string }>(
-      `select user_id from public.fa_identities where issuer = $1 and subject = $2 limit 1`,
+      `select i.user_id from public.fa_identities i
+       join public.fa_users u on u.id = i.user_id
+      where i.issuer = $1 and i.subject = $2 and u.status = 'ACTIVE'
+      limit 1`,
       [issuer, subject],
     );
     return result.rows[0]?.user_id ?? null;
