@@ -9,17 +9,32 @@ on:
       - "web/**"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: web-build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
     defaults:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
-      - run: npm install --no-package-lock
-      - run: npm run test
-      - run: npm run build
+      - name: Install dependencies
+        run: npm install --no-package-lock
+      - name: Run tests
+        run: npm run test
+      - name: Build production bundle
+        run: npm run build
