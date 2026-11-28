@@ -1,4 +1,5 @@
 import Fastify, { type FastifyInstance } from "fastify";
+import cors from "@fastify/cors";
 import type { Pool } from "pg";
 import { IdentityNotProvisionedError, InvalidTokenError } from "./auth.js";
 import { canCreateTask, canReadWorkspace } from "./permissions.js";
@@ -9,6 +10,7 @@ export interface AppDependencies {
   pool: Pool;
   tokenVerifier: TokenVerifier;
   logger?: boolean;
+  corsOrigins?: string[];
 }
 
 declare module "fastify" {
@@ -42,6 +44,11 @@ async function loadMembership(
 
 export function buildApp(deps: AppDependencies): FastifyInstance {
   const app = Fastify({ logger: deps.logger ?? true });
+  app.register(cors, {
+    origin: deps.corsOrigins ?? false,
+    methods: ["GET", "POST", "OPTIONS"],
+    allowedHeaders: ["authorization", "content-type"],
+  });
   app.decorateRequest("principal", null);
 
   app.addHook("preHandler", async (request, reply) => {
