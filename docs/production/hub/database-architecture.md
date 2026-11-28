@@ -31,7 +31,7 @@ L'inventaire de l'espace Supabase connecté a retourné cinq projets, tous en é
 | contributor | Workspace | Preuves, lecture | Pas d'arbitrage |
 | viewer | Workspace | Lecture | Aucune écriture |
 
-Les appartenances sont provisionnées par une opération administrative fiable; les utilisateurs ne peuvent pas s'attribuer eux-mêmes un rôle. Les politiques RLS s'appuient sur l'adhésion propre à l'utilisateur. Aucune politique `anon` n'est prévue.
+Les appartenances sont provisionnées par une opération administrative fiable; les utilisateurs ne peuvent pas s'attribuer eux-mêmes un rôle. Les politiques RLS s'appuient sur l'adhésion propre à l'utilisateur. Les écritures du journal d'audit sont réservées au backend de confiance; les clients authentifiés ne disposent que de la lecture. Aucune politique `anon` n'est prévue.
 
 ## Limites et contrôles avant déploiement
 
@@ -54,3 +54,10 @@ Références :
 - [Sécurisation de la Data API et RLS](https://supabase.com/docs/guides/api/securing-your-api)
 - [Changelog Supabase — exposition des tables](https://supabase.com/changelog?types=breaking-change)
 - [Changelog Supabase — CLI v3](https://supabase.com/changelog?next=Y3Vyc29yOnYyOpK0MjAyMy0xMi0xM1QxOTo1MTowNlrOAFrphw%3D%3D&restPage=2)
+
+
+## Contrat de service v0.1
+
+Le client ne doit jamais recevoir de clé `service_role`. Les opérations de provisioning des espaces et adhésions, l'écriture du journal d'audit et les arbitrages privilégiés passent par une fonction serveur authentifiée. Le client utilise uniquement une clé publishable et une session Auth; RLS reste la frontière d'autorisation des données.
+
+Les transitions `INTEGRATED → VERIFIED → ACCEPTED` doivent être contrôlées par le backend et accompagnées de références de preuve. Cette première proposition SQL ne crée pas encore de fonction de transition, de trigger d'audit ou de fonction Edge.
