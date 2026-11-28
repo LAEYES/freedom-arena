@@ -92,6 +92,43 @@ Aucune validation ne peut être déduite d'une simple création de document ou d
 - Audit de cohérence : à chaque jalon majeur.
 - Rapport : lots terminés, bloqués, risques, métriques, décisions en attente.
 
-## 10. Limites initiales
+
+## 11. Bureaux métiers complémentaires
+
+| Code | Bureau | Responsabilité principale |
+|---|---|---|
+| GD | Game Design | Mécaniques, règles, combat, progression |
+| LD | Level Design | Parcours, niveaux, rencontres, arènes |
+| WB | World Building & Narrative | Lore, factions, chronologie, quêtes |
+| AU | Audio Design | Musique, SFX, voix, mixage, spatialisation |
+| EC | Economy Design | Ressources, marché, crafting, équilibre économique |
+| MP | Multiplayer & Online Systems | Coopération, PvP, matchmaking, réseau |
+| LO | Live Operations | Saisons, événements, exploitation et suivi |
+| BR | Build, Release & Delivery | CI, builds, tests, déploiement, rollback |
+
+## 12. Workflows métiers
+
+- [GD — Game Design](./GD-game-design.md)
+- [LD — Level Design](./LD-level-design.md)
+- [WB — World Building & Narrative](./WB-world-building.md)
+- [AU — Audio Design](./AU-audio-design.md)
+- [EC — Economy Design](./EC-economy-design.md)
+- [MP — Multiplayer & Online Systems](./MP-multiplayer-design.md)
+- [LO — Live Operations](./LO-live-operations.md)
+- [BR — Build, Release & Delivery](./BR-build-release.md)
+
+## 13. Gouvernance inter-bureaux
+
+- GD définit les règles; LD les transforme en espaces et situations jouables.
+- WB fournit le canon narratif; WD et LD le matérialisent dans le monde.
+- AU synchronise les événements sonores avec gameplay, animation et interface.
+- EC travaille avec GD et MP pour garantir la cohérence des échanges et des règles serveur.
+- MP spécifie les contrats en ligne avec les équipes backend et sécurité.
+- LO planifie les opérations à partir de fonctionnalités réellement livrées et vérifiées.
+- BR est responsable de la chaîne de livraison, sans se substituer à QA ni à la validation produit.
+
+Chaque bureau reste une fonction de responsabilité. Cette organisation documentaire ne présume ni de l'existence d'une équipe salariée ni de l'autonomie d'agents logiciels.
+
+## 14. Limites initiales
 
 Ce référentiel crée le cadre de travail et les procédures. Il ne crée pas automatiquement des employés, des agents autonomes, des assets 3D, ni une intégration dans le moteur. Les capacités réelles doivent être démontrées par des commits, builds, captures et résultats de tests.
