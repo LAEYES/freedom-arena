@@ -99,3 +99,12 @@ Cette version définit les contrats de gestion et modèles de données. Elle ne 
 Un prototype autonome est disponible dans [dashboard/index.html](./dashboard/index.html). Il fournit une vue de backlog, filtres, indicateurs, répartition par statut/bureau, création locale de tâches et export JSON. Il utilise un jeu de démonstration et le stockage local du navigateur; il n'est connecté ni à GitHub, ni à Supabase, ni à un service central. Les données locales ne doivent pas être considérées comme la source de vérité du projet.
 
 Pour l'essayer, ouvrir le fichier HTML dans un navigateur moderne. Pour une mise en ligne, il faudra définir un hébergement, une authentification, une API et un stockage serveur, puis ajouter les tests et contrôles de sécurité correspondants.
+
+
+## 12. Architecture données et backend
+
+- [Architecture données et modèle d'accès](./database-architecture.md)
+- [Proposition de schéma PostgreSQL/RLS](./sql/001_schema_proposal.sql) — revue uniquement, non appliquée
+- [Matrice de tests SQL/RLS](./database-test-plan.md) — plan non exécuté
+
+Aucun projet Supabase actif explicitement identifié comme cible Freedom Arena n'a été trouvé lors de l'inventaire. Aucun schéma n'a été appliqué et aucun service backend n'est déployé.
