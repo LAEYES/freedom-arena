@@ -38,6 +38,24 @@ Appliquer dans l'ordre, sur une base locale ou jetable :
 
 Le premier schéma est dérivé de la proposition documentaire. Les migrations doivent être relues et testées avant tout déploiement.
 
+## Provisioning initial (environnement local uniquement)
+
+Après application des migrations, créer explicitement l'utilisateur interne, l'identité OIDC et le workspace. Exemple à adapter avec des UUID et un issuer/subject de test :
+
+\`\`\`sql
+begin;
+insert into public.fa_users (id) values ('00000000-0000-4000-8000-000000000002');
+insert into public.fa_identities (issuer, subject, user_id)
+values ('https://issuer.test/', 'subject-test-001', '00000000-0000-4000-8000-000000000002');
+insert into public.fa_workspaces (id, slug, name)
+values ('00000000-0000-4000-8000-000000000001', 'local-dev', 'Local Development');
+insert into public.fa_workspace_memberships (workspace_id, user_id, role)
+values ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', 'owner');
+commit;
+\`\`\`
+
+Ces valeurs sont des exemples non secrets et ne doivent pas être réutilisées en production. L'identité doit correspondre exactement aux claims `iss` et `sub` du fournisseur OIDC de test.
+
 ## Tests
 
 ```bash
