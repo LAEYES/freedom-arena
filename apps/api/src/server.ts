@@ -17,7 +17,7 @@ const envSchema = z.object({
 const env = envSchema.parse(process.env);
 const pool = new Pool({
   connectionString: env.DATABASE_URL,
-  ssl: env.DATABASE_SSL === "true" ? { rejectUnauthorized: true } : undefined,
+  ...(env.DATABASE_SSL === "true" ? { ssl: { rejectUnauthorized: true } } : {}),
   max: 10,
   idleTimeoutMillis: 30_000,
   connectionTimeoutMillis: 5_000,
@@ -29,6 +29,12 @@ const app = buildApp({
     issuer: env.AUTH_ISSUER,
     audience: env.AUTH_AUDIENCE,
     jwksUrl: env.AUTH_JWKS_URL,
+  }, async (issuer, subject) => {
+    const result = await pool.query<{ user_id: string }>(
+      `select user_id from public.fa_identities where issuer = $1 and subject = $2 limit 1`,
+      [issuer, subject],
+    );
+    return result.rows[0]?.user_id ?? null;
   }),
 });
 
