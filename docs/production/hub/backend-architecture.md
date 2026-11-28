@@ -55,6 +55,8 @@ API Freedom Arena (/api/v1)
 
 | Méthode | Route | Accès |
 |---|---|---|
+| GET | /health | Public, liveness |
+| GET | /ready | Public, readiness DB |
 | GET/POST | /api/v1/workspaces | membre / owner |
 | GET/PATCH | /api/v1/workspaces/:id | membre / rôles autorisés |
 | GET/POST | /api/v1/workspaces/:id/tasks | membre / producer ou office_lead |
