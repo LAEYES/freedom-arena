@@ -1,14 +1,12 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
-import { z } from "zod";
 import type { Principal, TokenVerifier } from "./types.js";
 
-const subjectSchema = z.string().uuid();
+export type IdentityResolver = (issuer: string, subject: string) => Promise<string | null>;
 
-export function createOidcVerifier(config: {
-  issuer: string;
-  audience: string;
-  jwksUrl: string;
-}): TokenVerifier {
+export function createOidcVerifier(
+  config: { issuer: string; audience: string; jwksUrl: string },
+  resolveIdentity: IdentityResolver,
+): TokenVerifier {
   const jwks = createRemoteJWKSet(new URL(config.jwksUrl));
   return {
     async verify(token: string): Promise<Principal> {
@@ -17,12 +15,12 @@ export function createOidcVerifier(config: {
         audience: config.audience,
         algorithms: ["RS256", "ES256"],
       });
-      const subject = subjectSchema.parse(payload.sub);
-      return {
-        id: subject,
-        issuer: String(payload.iss),
-        subject,
-      };
+      if (typeof payload.iss !== "string" || typeof payload.sub !== "string" || payload.sub.length === 0) {
+        throw new Error("Token is missing a valid issuer or subject");
+      }
+      const internalUserId = await resolveIdentity(payload.iss, payload.sub);
+      if (!internalUserId) throw new Error("OIDC identity is not provisioned for Freedom Arena");
+      return { id: internalUserId, issuer: payload.iss, subject: payload.sub };
     },
   };
 }
