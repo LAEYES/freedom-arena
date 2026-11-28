@@ -24,7 +24,8 @@ Renseigner un fournisseur OIDC de test et une base PostgreSQL locale. Ne pas uti
 
 ## Endpoints disponibles
 
-- `GET /health`
+- `GET /health` (liveness)
+- `GET /ready` (readiness PostgreSQL)
 - `GET /api/v1/workspaces/:workspaceId/tasks`
 - `POST /api/v1/workspaces/:workspaceId/tasks`
 
