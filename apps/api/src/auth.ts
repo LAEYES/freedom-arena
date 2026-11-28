@@ -1,4 +1,4 @@
-import { createRemoteJWKSet, jwtVerify } from "jose";
+import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
 import type { Principal, TokenVerifier } from "./types.js";
 
 export class InvalidTokenError extends Error {
@@ -24,13 +24,14 @@ export function createOidcVerifier(
   const jwks = createRemoteJWKSet(new URL(config.jwksUrl));
   return {
     async verify(token: string): Promise<Principal> {
-      let payload;
+      let payload: JWTPayload;
       try {
-        ({ payload } = await jwtVerify(token, jwks, {
+        const verified = await jwtVerify(token, jwks, {
           issuer: config.issuer,
           audience: config.audience,
           algorithms: ["RS256", "ES256"],
-        }));
+        });
+        payload = verified.payload;
       } catch {
         throw new InvalidTokenError();
       }
