@@ -1,10 +1,16 @@
 # FA-PRODUCTION-HUB-BACKEND-001 — Contrat API indépendant
 
-**Version :** 0.1.0  
-**Statut :** spécification — non implémentée  
+**Version :** 0.2.0  
+**Statut :** socle API partiellement implémenté — tests automatisés ajoutés, exécution CI en attente  
 **Runtime cible :** Node.js LTS + TypeScript  
 **Framework candidat :** Fastify  
 **Base :** PostgreSQL standard
+
+## État d'implémentation
+
+Le répertoire `apps/api/` contient désormais le premier incrément exécutable : serveur Fastify, vérification OIDC/JWKS, mapping `iss + sub` vers UUID interne, connexion PostgreSQL, routes de lecture/création des tâches, schémas Zod, tests Vitest et workflow CI. L'environnement PostgreSQL local est défini par Docker Compose.
+
+Non implémentés : provisioning administratif des utilisateurs/workspaces/memberships, audit append-only opérationnel, routes risques/décisions/assets, stockage objet, WebSocket, déploiement distant et observabilité complète. Les tests sont écrits mais leur exécution doit être confirmée par CI.
 
 ## Objectif
 
@@ -122,4 +128,4 @@ tests/
 7. Tests de charge avec objectifs chiffrés avant lancement.
 8. Déploiement reproductible via CI/CD et rollback documenté.
 
-Aucun endpoint n'est encore codé ou déployé. Cette spécification ne constitue pas une preuve d'exécution.
+Les endpoints de santé et de tâches sont codés dans `apps/api/src/app.ts`. Aucun endpoint n'est déployé sur un environnement distant. Le socle ne constitue pas encore un backend complet de production.
