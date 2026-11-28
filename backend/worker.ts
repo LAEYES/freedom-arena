@@ -45,7 +45,7 @@ function allowedOrigins(env: Env): Set<string> {
   return new Set((env.ALLOWED_ORIGINS ?? "").split(",").map((value) => value.trim()).filter(Boolean));
 }
 
-function corsHeaders(request: Request, env: Env): HeadersInit {
+function corsHeaders(request: Request): HeadersInit {
   const origin = request.headers.get("Origin");
   if (!origin) return {};
   return {
@@ -166,7 +166,7 @@ export default {
     const allowed = allowedOrigins(env);
     if (origin && !allowed.has(origin)) return json({ error: "origin_not_allowed" }, 403);
 
-    const headers = corsHeaders(request, env);
+    const headers = corsHeaders(request);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
 
     const url = new URL(request.url);
