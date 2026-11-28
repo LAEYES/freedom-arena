@@ -1,8 +1,8 @@
 -- FA-PRODUCTION-HUB-DB-001
--- PostgreSQL/Supabase schema proposal v0.1.0
+-- Portable PostgreSQL schema proposal v0.2.0
 -- STATUS: REVIEW ONLY. NOT APPLIED TO ANY DATABASE.
--- Apply only after selecting/activating the intended Freedom Arena Supabase project,
--- reviewing this SQL, and generating a proper CLI migration in the local project.
+-- Provider-neutral SQL. No vendor extensions, auth schema, identity functions,
+-- row-level policies, or provider-specific functions are required.
 begin;
 
 create table if not exists public.fa_workspaces (
@@ -15,7 +15,7 @@ create table if not exists public.fa_workspaces (
 
 create table if not exists public.fa_workspace_memberships (
   workspace_id uuid not null references public.fa_workspaces(id) on delete cascade,
-  user_id uuid not null references auth.users(id) on delete cascade,
+  user_id uuid not null,
   role text not null check (role in ('owner','producer','office_lead','contributor','viewer')),
   office_code text,
   created_at timestamptz not null default now(),
@@ -32,12 +32,12 @@ create table if not exists public.fa_tasks (
   office_code text not null check (office_code ~ '^[A-Z]{2,4}$'),
   priority text not null default 'P2' check (priority in ('P0','P1','P2','P3')),
   status text not null default 'PROPOSED' check (status in ('PROPOSED','TRIAGE','BRIEF','READY','IN_PROGRESS','REVIEW','INTEGRATED','VERIFIED','ACCEPTED','BLOCKED','DEPRECATED')),
-  owner_user_id uuid references auth.users(id) on delete set null,
+  owner_user_id uuid,
   requester text not null default '',
   acceptance_criteria jsonb not null default '[]'::jsonb check (jsonb_typeof(acceptance_criteria) = 'array'),
   target_version text,
   blocked_reason text,
-  created_by uuid not null default auth.uid() references auth.users(id),
+  created_by uuid not null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (workspace_id, task_key),
@@ -75,7 +75,7 @@ create table if not exists public.fa_assets (
   performance_budget jsonb not null default '{}'::jsonb check (jsonb_typeof(performance_budget) = 'object'),
   repository_path text,
   commit_sha text,
-  created_by uuid not null default auth.uid() references auth.users(id),
+  created_by uuid not null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (workspace_id, asset_key),
@@ -91,7 +91,7 @@ create table if not exists public.fa_risks (
   probability smallint not null check (probability between 1 and 5),
   impact smallint not null check (impact between 1 and 5),
   mitigation text not null default '',
-  owner_user_id uuid references auth.users(id) on delete set null,
+  owner_user_id uuid,
   status text not null default 'OPEN' check (status in ('OPEN','MITIGATING','ACCEPTED','CLOSED')),
   review_at timestamptz,
   linked_task_ids uuid[] not null default '{}',
@@ -110,10 +110,10 @@ create table if not exists public.fa_decisions (
   rationale text not null default '',
   consequences text not null default '',
   status text not null default 'PENDING' check (status in ('PENDING','APPROVED','REJECTED','SUPERSEDED')),
-  approver_user_id uuid references auth.users(id) on delete set null,
+  approver_user_id uuid,
   decided_at timestamptz,
   linked_ids text[] not null default '{}',
-  created_by uuid not null default auth.uid() references auth.users(id),
+  created_by uuid not null,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (workspace_id, decision_key),
@@ -131,7 +131,7 @@ create table if not exists public.fa_evidence (
   environment text,
   version text,
   reproducibility_notes text not null default '',
-  created_by uuid not null default auth.uid() references auth.users(id),
+  created_by uuid not null,
   created_at timestamptz not null default now(),
   foreign key (workspace_id, task_id) references public.fa_tasks(workspace_id, id) on delete cascade,
   foreign key (workspace_id, asset_id) references public.fa_assets(workspace_id, id) on delete cascade,
@@ -141,7 +141,7 @@ create table if not exists public.fa_evidence (
 create table if not exists public.fa_audit_events (
   id bigint generated always as identity primary key,
   workspace_id uuid not null references public.fa_workspaces(id) on delete cascade,
-  actor_user_id uuid references auth.users(id) on delete set null,
+  actor_user_id uuid,
   entity_type text not null,
   entity_id uuid,
   action text not null,
@@ -160,135 +160,10 @@ create index if not exists fa_decisions_workspace_status_idx on public.fa_decisi
 create index if not exists fa_evidence_workspace_task_idx on public.fa_evidence(workspace_id, task_id);
 create index if not exists fa_audit_workspace_created_idx on public.fa_audit_events(workspace_id, created_at desc);
 
-alter table public.fa_workspaces enable row level security;
-alter table public.fa_workspace_memberships enable row level security;
-alter table public.fa_tasks enable row level security;
-alter table public.fa_task_dependencies enable row level security;
-alter table public.fa_assets enable row level security;
-alter table public.fa_risks enable row level security;
-alter table public.fa_decisions enable row level security;
-alter table public.fa_evidence enable row level security;
-alter table public.fa_audit_events enable row level security;
-
--- Membership rows are provisioned by trusted server-side administration.
--- Users can only read their own membership rows; policies below use that same
--- constrained visibility to authorize workspace-scoped reads and writes.
-create policy fa_memberships_select_self on public.fa_workspace_memberships
-for select to authenticated using (user_id = (select auth.uid()));
-
-create policy fa_workspaces_select_member on public.fa_workspaces
-for select to authenticated using (
-  exists (select 1 from public.fa_workspace_memberships m
-    where m.workspace_id = fa_workspaces.id and m.user_id = (select auth.uid()))
-);
-
-create policy fa_tasks_select_member on public.fa_tasks
-for select to authenticated using (
-  exists (select 1 from public.fa_workspace_memberships m
-    where m.workspace_id = fa_tasks.workspace_id and m.user_id = (select auth.uid()))
-);
-create policy fa_tasks_insert_authorized on public.fa_tasks
-for insert to authenticated with check (
-  created_by = (select auth.uid()) and exists (
-    select 1 from public.fa_workspace_memberships m
-    where m.workspace_id = fa_tasks.workspace_id and m.user_id = (select auth.uid())
-      and (m.role in ('owner','producer') or (m.role = 'office_lead' and m.office_code = fa_tasks.office_code))
-  )
-);
-create policy fa_tasks_update_authorized on public.fa_tasks
-for update to authenticated using (
-  exists (select 1 from public.fa_workspace_memberships m
-    where m.workspace_id = fa_tasks.workspace_id and m.user_id = (select auth.uid())
-      and (m.role in ('owner','producer') or (m.role = 'office_lead' and m.office_code = fa_tasks.office_code)))
-) with check (
-  exists (select 1 from public.fa_workspace_memberships m
-    where m.workspace_id = fa_tasks.workspace_id and m.user_id = (select auth.uid())
-      and (m.role in ('owner','producer') or (m.role = 'office_lead' and m.office_code = fa_tasks.office_code)))
-);
-create policy fa_tasks_delete_producer on public.fa_tasks
-for delete to authenticated using (
-  exists (select 1 from public.fa_workspace_memberships m
-    where m.workspace_id = fa_tasks.workspace_id and m.user_id = (select auth.uid())
-      and m.role in ('owner','producer'))
-);
-
-create policy fa_dependencies_select_member on public.fa_task_dependencies
-for select to authenticated using (exists (
-  select 1 from public.fa_workspace_memberships m where m.workspace_id = fa_task_dependencies.workspace_id and m.user_id = (select auth.uid())
-));
-create policy fa_dependencies_insert_lead on public.fa_task_dependencies
-for insert to authenticated with check (exists (
-  select 1 from public.fa_workspace_memberships m where m.workspace_id = fa_task_dependencies.workspace_id and m.user_id = (select auth.uid())
-    and m.role in ('owner','producer')
-));
-create policy fa_dependencies_delete_lead on public.fa_task_dependencies
-for delete to authenticated using (exists (
-  select 1 from public.fa_workspace_memberships m where m.workspace_id = fa_task_dependencies.workspace_id and m.user_id = (select auth.uid())
-    and m.role in ('owner','producer')
-));
-
-create policy fa_assets_select_member on public.fa_assets
-for select to authenticated using (exists (
-  select 1 from public.fa_workspace_memberships m where m.workspace_id = fa_assets.workspace_id and m.user_id = (select auth.uid())
-));
-create policy fa_assets_insert_lead on public.fa_assets
-for insert to authenticated with check (created_by = (select auth.uid()) and exists (
-  select 1 from public.fa_workspace_memberships m where m.workspace_id = fa_assets.workspace_id and m.user_id = (select auth.uid())
-    and (m.role in ('owner','producer') or (m.role = 'office_lead' and m.office_code = fa_assets.office_code))
-));
-create policy fa_assets_update_lead on public.fa_assets
-for update to authenticated using (exists (
-  select 1 from public.fa_workspace_memberships m where m.workspace_id = fa_assets.workspace_id and m.user_id = (select auth.uid())
-    and (m.role in ('owner','producer') or (m.role = 'office_lead' and m.office_code = fa_assets.office_code))
-)) with check (exists (
-  select 1 from public.fa_workspace_memberships m where m.workspace_id = fa_assets.workspace_id and m.user_id = (select auth.uid())
-    and (m.role in ('owner','producer') or (m.role = 'office_lead' and m.office_code = fa_assets.office_code))
-));
-
-create policy fa_risks_select_member on public.fa_risks
-for select to authenticated using (exists (
-  select 1 from public.fa_workspace_memberships m where m.workspace_id = fa_risks.workspace_id and m.user_id = (select auth.uid())
-));
-create policy fa_risks_write_producer on public.fa_risks
-for all to authenticated using (exists (
-  select 1 from public.fa_workspace_memberships m where m.workspace_id = fa_risks.workspace_id and m.user_id = (select auth.uid()) and m.role in ('owner','producer')
-)) with check (exists (
-  select 1 from public.fa_workspace_memberships m where m.workspace_id = fa_risks.workspace_id and m.user_id = (select auth.uid()) and m.role in ('owner','producer')
-));
-
-create policy fa_decisions_select_member on public.fa_decisions
-for select to authenticated using (exists (
-  select 1 from public.fa_workspace_memberships m where m.workspace_id = fa_decisions.workspace_id and m.user_id = (select auth.uid())
-));
-create policy fa_decisions_write_producer on public.fa_decisions
-for all to authenticated using (exists (
-  select 1 from public.fa_workspace_memberships m where m.workspace_id = fa_decisions.workspace_id and m.user_id = (select auth.uid()) and m.role in ('owner','producer')
-)) with check (exists (
-  select 1 from public.fa_workspace_memberships m where m.workspace_id = fa_decisions.workspace_id and m.user_id = (select auth.uid()) and m.role in ('owner','producer')
-));
-
-create policy fa_evidence_select_member on public.fa_evidence
-for select to authenticated using (exists (
-  select 1 from public.fa_workspace_memberships m where m.workspace_id = fa_evidence.workspace_id and m.user_id = (select auth.uid())
-));
-create policy fa_evidence_insert_contributor on public.fa_evidence
-for insert to authenticated with check (created_by = (select auth.uid()) and exists (
-  select 1 from public.fa_workspace_memberships m where m.workspace_id = fa_evidence.workspace_id and m.user_id = (select auth.uid())
-    and m.role in ('owner','producer','office_lead','contributor')
-));
-
-create policy fa_audit_select_member on public.fa_audit_events
-for select to authenticated using (exists (
-  select 1 from public.fa_workspace_memberships m where m.workspace_id = fa_audit_events.workspace_id and m.user_id = (select auth.uid())
-));
--- Audit-event writes are intentionally reserved for trusted server-side code.
--- No INSERT/UPDATE/DELETE grant or authenticated policy is created for this table.
-
--- Explicit grants: tables are intentionally not exposed to anon.
-grant select on public.fa_workspaces, public.fa_workspace_memberships to authenticated;
-grant select, insert, update, delete on public.fa_tasks, public.fa_task_dependencies, public.fa_assets, public.fa_risks, public.fa_decisions to authenticated;
-grant select, insert on public.fa_evidence to authenticated;
-grant select on public.fa_audit_events to authenticated;
-grant usage, select on sequence public.fa_audit_events_id_seq to authenticated;
+-- Authorization is enforced by the versioned backend API.
+-- PostgreSQL must not be reachable directly from browser clients.
+-- Provision separate SQL roles for migrations and runtime in deployment automation.
+-- Runtime role receives only the table/sequence privileges required by the API.
+-- Audit-event INSERT/UPDATE/DELETE must be restricted to trusted backend code.
 
 commit;
