@@ -1,10 +1,12 @@
 # FA-HUB — Matrice de validation PostgreSQL/API
 
-**Version :** 0.2.0 — plan de tests, non exécuté  
+**Version :** 0.3.0 — plan de tests; tests unitaires/API écrits, exécution CI à confirmer  
 **Schéma associé :** [Schéma PostgreSQL portable](./sql/001_schema_proposal.sql)  
 **Architecture :** [Backend indépendant](./backend-architecture.md)
 
 ## Préconditions
+
+Le socle API contient des tests Vitest pour les permissions, la validation des schémas et quelques scénarios Fastify avec base simulée. Ils ne remplacent pas les tests PostgreSQL réels décrits ci-dessous.
 
 - PostgreSQL local isolé, version cible documentée.
 - API de test et fournisseur OIDC simulé ou environnement de test.
@@ -27,6 +29,9 @@
 | Utilisateur s'attribue un rôle | Refus |
 | Client appelle directement PostgreSQL | Impossible depuis le réseau public |
 | Client tente d'écrire un audit event | Refus |
+| Subject OIDC inconnu du registre | 403 |
+| Utilisateur interne suspendu | Authentification refusée |
+| Panne du registre d'identité / PostgreSQL | 503, sans être confondue avec un token invalide |
 | API de confiance écrit un audit event | Autorisé |
 | Dépendance référence une tâche d'un autre workspace | Refus par FK |
 | Preuve relie un asset ou une tâche d'un autre workspace | Refus par FK |
