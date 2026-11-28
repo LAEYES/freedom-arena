@@ -10,7 +10,7 @@
 
 Le répertoire `apps/api/` contient désormais le premier incrément exécutable : serveur Fastify, vérification OIDC/JWKS, mapping `iss + sub` vers UUID interne, connexion PostgreSQL, routes de lecture/création des tâches, schémas Zod, tests Vitest et workflow CI. L'environnement PostgreSQL local est défini par Docker Compose.
 
-Non implémentés : provisioning administratif des utilisateurs/workspaces/memberships, audit append-only opérationnel, routes risques/décisions/assets, stockage objet, WebSocket, déploiement distant et observabilité complète. Les tests sont écrits mais leur exécution doit être confirmée par CI.
+Non implémentés : provisioning administratif des utilisateurs/workspaces/memberships, audit append-only opérationnel, routes risques/décisions/assets, stockage objet, WebSocket, déploiement distant et observabilité complète. Les tests Vitest et la compilation TypeScript ont réussi dans GitHub Actions, run 46181544470 (commit `7bb22cd`).
 
 ## Objectif
 
