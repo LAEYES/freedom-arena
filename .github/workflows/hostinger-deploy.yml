@@ -13,9 +13,19 @@ on:
       - ".github/workflows/hostinger-deploy.yml"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: hostinger-production-deploy
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
     defaults:
       run:
         working-directory: web
@@ -23,24 +33,28 @@ jobs:
       VITE_API_URL: ${{ vars.VITE_API_URL }}
       VITE_HOSTINGER: 'true'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-package-lock
-      - run: npm run build
-      - name: Upload dist to Hostinger
-        if: github.event_name != 'pull_request'
+      - name: Install dependencies
+        run: npm install --no-package-lock
+      - name: Build production bundle
+        run: npm run build
+      - name: Upload dist to Hostinger over encrypted FTPS
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
         uses: SamKirkland/FTP-Deploy-Action@v4.3.6
         with:
           server: ftp.freedom-arena.fr
           username: u700346517.MRIC
           password: ${{ secrets.HOSTINGER_FTP_PASSWORD }}
-          protocol: ftp
+          protocol: ftps
           port: 21
           local-dir: web/dist/
           server-dir: /home/u700346517/domains/freedom-arena.fr/public_html/
-          dangerous-clean-slate: true
+          dangerous-clean-slate: false
           exclude: |
             **/.git*
             **/.git*/**
