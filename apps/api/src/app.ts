@@ -55,19 +55,23 @@ export function buildApp(deps: AppDependencies): FastifyInstance {
     if (request.url === "/health") return;
     const authorization = request.headers.authorization;
     if (!authorization?.startsWith("Bearer ")) {
-      return reply.code(401).send({ error: "UNAUTHENTICATED", message: "Bearer token required" });
+      reply.code(401).send({ error: "UNAUTHENTICATED", message: "Bearer token required" });
+      return;
     }
     try {
       request.principal = await deps.tokenVerifier.verify(authorization.slice(7));
     } catch (error) {
       if (error instanceof InvalidTokenError) {
-        return reply.code(401).send({ error: "INVALID_TOKEN", message: "Token invalid or expired" });
+        reply.code(401).send({ error: "INVALID_TOKEN", message: "Token invalid or expired" });
+        return;
       }
       if (error instanceof IdentityNotProvisionedError) {
-        return reply.code(403).send({ error: "IDENTITY_NOT_PROVISIONED" });
+        reply.code(403).send({ error: "IDENTITY_NOT_PROVISIONED" });
+        return;
       }
       request.log.error({ err: error }, "identity verification service failed");
-      return reply.code(503).send({ error: "AUTHENTICATION_UNAVAILABLE" });
+      reply.code(503).send({ error: "AUTHENTICATION_UNAVAILABLE" });
+      return;
     }
   });
 
