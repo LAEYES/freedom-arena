@@ -282,17 +282,18 @@ Aucune monnaie, valeur d'objet ou règle de marché ne doit être considérée c
 
 ## 7. Architecture technique
 
-### 7.1 Technologies identifiées dans le projet
+### 7.1 Technologies du socle backend
 
-Les éléments de travail déjà associés au dépôt comprennent :
+Le premier socle API ajouté dans `apps/api/` utilise :
 
-- **TypeScript** pour la logique typée ;
-- **React** pour l'interface ;
-- **Vite** pour le serveur de développement et la compilation ;
-- **Supabase** pour les services de données et les fonctions associées ;
-- **Vitest** pour les tests unitaires, lorsque configuré.
+- **Node.js 22 + TypeScript** pour le runtime ;
+- **Fastify** pour l'API HTTP ;
+- **PostgreSQL standard** pour les données métier ;
+- **OIDC/JWKS** via `jose` pour vérifier les jetons d'identité ;
+- **Zod** pour valider les entrées ;
+- **Vitest** pour les tests.
 
-La présence et la version exacte de chaque dépendance doivent être confirmées dans le manifeste du dépôt avant toute mise à niveau.
+La direction retenue est indépendante de tout BaaS. Supabase n'est pas une dépendance de l'architecture cible. Le front-end et le moteur de jeu doivent être raccordés à cette API via des contrats versionnés; leur état d'intégration doit être vérifié séparément.
 
 ### 7.2 Architecture logique cible
 
@@ -426,15 +427,18 @@ Les échanges temps réel devront spécifier :
 - les mécanismes de déduplication ;
 - la gestion des événements reçus dans le désordre.
 
-### 9.3 Supabase
+### 9.3 Backend indépendant du fournisseur
 
-Si Supabase est utilisé dans l'environnement courant :
+Le Production Hub et les futurs services de jeu s'appuient sur une API métier distincte de l'hébergeur :
 
-- les migrations SQL sont la source de vérité du schéma ;
-- les politiques RLS doivent être activées et testées sur les tables exposées ;
-- les clés secrètes restent côté serveur ;
-- les opérations économiques et de propriété sont validées de manière fiable ;
-- les environnements développement, test et production sont séparés.
+- PostgreSQL standard comme moteur relationnel ;
+- API Node.js/TypeScript comme frontière d'accès aux données ;
+- identité OIDC avec correspondance issuer/subject vers un UUID interne ;
+- stockage objet compatible S3 pour les médias et assets ;
+- WebSocket pour les événements temps réel, après implémentation ;
+- migrations versionnées et rôles SQL séparés.
+
+Le fournisseur d'hébergement PostgreSQL reste remplaçable. Scaleway est un candidat de déploiement, mais aucun cluster distant n'a été provisionné.
 
 ---
 
@@ -495,6 +499,24 @@ npm run dev
 
 Vite affiche alors l'adresse locale du serveur de développement. Ne pas supposer un port fixe : utiliser celui indiqué par le terminal.
 
+### 10.5 Démarrage du backend API
+
+Depuis le dossier `apps/api` :
+
+```bash
+docker compose up -d db
+npm install
+cp .env.example .env
+```
+
+Appliquer les migrations dans l'ordre indiqué dans `apps/api/migrations/README.md`, puis configurer un fournisseur OIDC de test. Le serveur ne démarre pas tant que les paramètres d'identité et de base ne sont pas valides.
+
+```bash
+npm run dev
+```
+
+Cette procédure concerne uniquement le socle API. Elle ne démarre pas encore le client du jeu ni un serveur multijoueur.
+
 ### 10.5 Compilation et tests
 
 Exécuter uniquement les scripts présents dans le manifeste. Les commandes usuelles, si elles sont définies, sont :
@@ -518,22 +540,15 @@ Créer un fichier local à partir du modèle fourni, si celui-ci existe :
 cp .env.example .env.local
 ```
 
-Exemple de variables possibles pour une intégration Supabase Vite :
-
-```dotenv
-VITE_SUPABASE_URL=
-VITE_SUPABASE_ANON_KEY=
-```
-
-Ces noms sont des conventions d'exemple. Vérifier les variables effectivement lues par le code avant de les utiliser.
+Pour l'API, utiliser le modèle `apps/api/.env.example` et créer un fichier local `apps/api/.env`. Les variables principales sont `DATABASE_URL`, `AUTH_ISSUER`, `AUTH_AUDIENCE` et `AUTH_JWKS_URL`.
 
 Règles impératives :
 
 - ne jamais committer `.env`, `.env.local` ou des secrets ;
-- ne jamais placer une clé `service_role` dans une variable exposée au navigateur ;
-- ne pas confondre clé publique et secret serveur ;
+- ne jamais exposer les identifiants PostgreSQL dans le navigateur ;
+- ne pas confondre jeton public et secret serveur ;
 - documenter chaque variable : usage, environnement, caractère obligatoire ou facultatif ;
-- fournir uniquement des valeurs fictives dans `.env.example`.
+- fournir uniquement des valeurs fictives dans les fichiers `.env.example`.
 
 ---
 
