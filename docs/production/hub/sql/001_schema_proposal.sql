@@ -13,9 +13,28 @@ create table if not exists public.fa_workspaces (
   updated_at timestamptz not null default now()
 );
 
+create table if not exists public.fa_users (
+  id uuid primary key default gen_random_uuid(),
+  status text not null default 'ACTIVE' check (status in ('ACTIVE','SUSPENDED')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.fa_identities (
+  id uuid primary key default gen_random_uuid(),
+  issuer text not null check (length(trim(issuer)) between 1 and 500),
+  subject text not null check (length(trim(subject)) between 1 and 500),
+  user_id uuid not null references public.fa_users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  unique (issuer, subject),
+  unique (issuer, user_id)
+);
+
+create index if not exists fa_identities_user_idx on public.fa_identities(user_id);
+
 create table if not exists public.fa_workspace_memberships (
   workspace_id uuid not null references public.fa_workspaces(id) on delete cascade,
-  user_id uuid not null,
+  user_id uuid not null references public.fa_users(id) on delete cascade,
   role text not null check (role in ('owner','producer','office_lead','contributor','viewer')),
   office_code text,
   created_at timestamptz not null default now(),
@@ -32,12 +51,12 @@ create table if not exists public.fa_tasks (
   office_code text not null check (office_code ~ '^[A-Z]{2,4}$'),
   priority text not null default 'P2' check (priority in ('P0','P1','P2','P3')),
   status text not null default 'PROPOSED' check (status in ('PROPOSED','TRIAGE','BRIEF','READY','IN_PROGRESS','REVIEW','INTEGRATED','VERIFIED','ACCEPTED','BLOCKED','DEPRECATED')),
-  owner_user_id uuid,
+  owner_user_id uuid references public.fa_users(id) on delete set null,
   requester text not null default '',
   acceptance_criteria jsonb not null default '[]'::jsonb check (jsonb_typeof(acceptance_criteria) = 'array'),
   target_version text,
   blocked_reason text,
-  created_by uuid not null,
+  created_by uuid not null references public.fa_users(id),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (workspace_id, task_key),
@@ -110,7 +129,7 @@ create table if not exists public.fa_decisions (
   rationale text not null default '',
   consequences text not null default '',
   status text not null default 'PENDING' check (status in ('PENDING','APPROVED','REJECTED','SUPERSEDED')),
-  approver_user_id uuid,
+  approver_user_id uuid references public.fa_users(id) on delete set null,
   decided_at timestamptz,
   linked_ids text[] not null default '{}',
   created_by uuid not null,
@@ -141,7 +160,7 @@ create table if not exists public.fa_evidence (
 create table if not exists public.fa_audit_events (
   id bigint generated always as identity primary key,
   workspace_id uuid not null references public.fa_workspaces(id) on delete cascade,
-  actor_user_id uuid,
+  actor_user_id uuid references public.fa_users(id) on delete set null,
   entity_type text not null,
   entity_id uuid,
   action text not null,
