@@ -1,6 +1,6 @@
 # FA-PRODUCTION-HUB-DB-001 — Architecture données et sécurité
 
-**Version :** 0.2.0  
+**Version :** 0.3.0  
 **Statut :** architecture cible proposée — non déployée  
 **Fournisseur candidat :** Scaleway (France)  
 **Moteur :** PostgreSQL standard, sans dépendance Supabase
@@ -14,6 +14,8 @@ Scaleway est retenu comme candidat prioritaire pour l'hébergement PostgreSQL ma
 ## Modèle relationnel
 
 - `fa_workspaces` : espaces de production.
+- `fa_users` : identités internes UUID indépendantes d'un fournisseur.
+- `fa_identities` : correspondance unique entre issuer/subject OIDC et utilisateur interne.
 - `fa_workspace_memberships` : utilisateurs, rôles et bureau autorisé.
 - `fa_tasks` : tâches, priorité, statut, critères et propriétaire.
 - `fa_task_dependencies` : dépendances entre tâches, contraintes d'espace.
@@ -65,4 +67,4 @@ Les migrations doivent rester compatibles PostgreSQL standard. Les extensions é
 
 ## Limites et preuves
 
-Le schéma est une proposition statique. Aucun PostgreSQL Scaleway n'a été créé, aucune API n'est déployée et aucun test SQL/RLS n'a été exécuté sur un service distant. La validation humaine du fournisseur, du budget et des paramètres de sécurité reste nécessaire.
+Le schéma documentaire compte désormais onze tables, dont le registre utilisateur et le mapping OIDC. Les migrations API `001_initial.sql` et `002_identity_mapping.sql` constituent le chemin d'initialisation local. Le schéma reste une proposition statique. Aucun PostgreSQL Scaleway n'a été créé, aucune API n'est déployée et aucun test SQL/RLS n'a été exécuté sur un service distant. La validation humaine du fournisseur, du budget et des paramètres de sécurité reste nécessaire.
