@@ -1,15 +1,17 @@
 # FA-PRODUCTION-HUB-DB-001 — Architecture données et sécurité
 
-**Version :** 0.1.0  
-**Statut :** proposition SQL en revue — non appliquée  
-**Cible envisagée :** PostgreSQL/Supabase, à confirmer  
-**Fichier SQL :** [001_schema_proposal.sql](./001_schema_proposal.sql)
+**Version :** 0.2.0  
+**Statut :** architecture cible proposée — non déployée  
+**Fournisseur candidat :** Scaleway (France)  
+**Moteur :** PostgreSQL standard, sans dépendance Supabase
 
-## État de l'environnement Supabase
+## Décision d'architecture
 
-L'inventaire de l'espace Supabase connecté a retourné cinq projets, tous en état `INACTIVE`. Aucun projet nommé explicitement Freedom Arena n'a été identifié. Aucun projet n'a été restauré, créé ou modifié. Il serait incorrect d'appliquer ce schéma à un projet RPG ou à un projet d'un autre périmètre sans confirmation.
+Supabase est retiré de l'architecture cible du Production Hub. Aucun service Supabase ne doit être requis par le client, l'API ou les migrations. Le schéma est maintenu en PostgreSQL portable afin de pouvoir être déplacé vers un autre hébergeur compatible PostgreSQL.
 
-## Modèle relationnel proposé
+Scaleway est retenu comme candidat prioritaire pour l'hébergement PostgreSQL managé en région Paris. Ce choix est une recommandation d'architecture, pas une commande de création : aucun compte, cluster, serveur ou service n'a été provisionné.
+
+## Modèle relationnel
 
 - `fa_workspaces` : espaces de production.
 - `fa_workspace_memberships` : utilisateurs, rôles et bureau autorisé.
@@ -19,45 +21,48 @@ L'inventaire de l'espace Supabase connecté a retourné cinq projets, tous en é
 - `fa_risks` : risques, probabilité, impact et mitigation.
 - `fa_decisions` : arbitrages et approbations.
 - `fa_evidence` : preuves de commit, tests, build, revue et licence.
-- `fa_audit_events` : journal append-only au niveau des privilèges applicatifs.
+- `fa_audit_events` : journal append-only, écrit par le service backend.
 
-## Modèle d'accès proposé
+## Contrat d'identité et autorisation
 
-| Rôle | Lecture | Écriture | Restrictions |
-|---|---|---|---|
-| owner | Workspace | Toutes fonctions | Membres provisionnés côté serveur |
-| producer | Workspace | Tâches, risques, décisions, assets | Pas de gestion des comptes |
-| office_lead | Workspace | Tâches/assets de son bureau, dépendances | Bureau associé à l'adhésion |
-| contributor | Workspace | Preuves, lecture | Pas d'arbitrage |
-| viewer | Workspace | Lecture | Aucune écriture |
+Les identifiants utilisateur sont des UUID opaques gérés par le fournisseur d'identité choisi. La base métier ne référence aucune table propriétaire comme `auth.users` et n'appelle aucune fonction propriétaire comme `auth.uid()`.
 
-Les appartenances sont provisionnées par une opération administrative fiable; les utilisateurs ne peuvent pas s'attribuer eux-mêmes un rôle. Les politiques RLS s'appuient sur l'adhésion propre à l'utilisateur. Les écritures du journal d'audit sont réservées au backend de confiance; les clients authentifiés ne disposent que de la lecture. Aucune politique `anon` n'est prévue.
+Rôles applicatifs : `owner`, `producer`, `office_lead`, `contributor`, `viewer`. Le service API authentifie les requêtes, charge l'adhésion, vérifie le workspace et le bureau, puis applique les autorisations. Le client n'accède jamais directement à PostgreSQL. Les opérations privilégiées, transitions de statut et écritures d'audit sont exclusivement côté serveur.
 
-## Limites et contrôles avant déploiement
+## Services cibles
 
-1. Revoir la portée réelle des rôles et les workflows de création des workspaces/memberships.
-2. Tester RLS avec au minimum deux utilisateurs de deux bureaux et un utilisateur non membre.
-3. Vérifier qu'un office lead ne peut pas déplacer une tâche vers un autre bureau ou workspace.
-4. Vérifier les contraintes composites, les clés étrangères et les index.
-5. Ajouter les triggers d'audit pour les changements critiques, puis vérifier leur modèle de sécurité.
-6. Définir la rétention, les sauvegardes et les procédures de restauration.
-7. Générer le fichier de migration avec Supabase CLI dans le projet local après choix du bon projet; ne pas renommer ce document en migration exécutable.
-8. Exécuter les advisors sécurité/performance et les tests SQL/RLS avant toute mise en production.
+| Couche | Cible proposée | Contrat |
+|---|---|---|
+| Base métier | Scaleway Managed PostgreSQL, région Paris | PostgreSQL standard, TLS, sauvegardes |
+| API | Node.js + TypeScript (Fastify ou NestJS) | REST versionnée, validation stricte |
+| Identité | OIDC/OAuth2 via fournisseur indépendant | JWT vérifié côté API, sessions sécurisées |
+| Fichiers | Stockage objet compatible S3 | URLs signées, accès privé |
+| Temps réel | WebSocket API | événements filtrés par workspace |
+| Cache / présence | Redis managé, ultérieurement | ajouté uniquement après mesure de charge |
+| CI/CD | GitHub Actions | migrations versionnées et déploiement contrôlé |
 
-## Ruptures Supabase à prendre en compte
+## Sécurité
 
-Depuis le 30 octobre 2026, les nouvelles tables ne sont plus exposées automatiquement au Data API. Les grants doivent être explicites et RLS activé sur chaque table exposée. Le SQL proposé applique des grants à `authenticated` uniquement et n'accorde aucun accès à `anon`.
+- PostgreSQL non exposé publiquement; accès depuis réseau privé ou liste d'adresses autorisées.
+- TLS obligatoire pour connexions base et API.
+- Secrets stockés dans le gestionnaire de secrets du déploiement, jamais dans Git ou le client.
+- Compte SQL runtime avec privilèges minimaux; compte migration séparé.
+- Requêtes paramétrées, validation des entrées, limites de débit et journalisation sans secrets.
+- Contrôle d'accès par workspace et office appliqué dans le service métier; tests négatifs obligatoires.
+- Sauvegardes automatiques et exercice de restauration avant production.
+- Journal d'audit append-only au niveau applicatif et contrôles d'intégrité.
 
-Supabase CLI v3 cible le stack local par défaut et exige une confirmation explicite pour les opérations hébergées; les pipelines doivent être adaptés avant une mise à niveau.
+## Déploiement et migration
 
-Références :
-- [Sécurisation de la Data API et RLS](https://supabase.com/docs/guides/api/securing-your-api)
-- [Changelog Supabase — exposition des tables](https://supabase.com/changelog?types=breaking-change)
-- [Changelog Supabase — CLI v3](https://supabase.com/changelog?next=Y3Vyc29yOnYyOpK0MjAyMy0xMi0xM1QxOTo1MTowNlrOAFrphw%3D%3D&restPage=2)
+1. Créer un environnement local PostgreSQL pour développement.
+2. Exécuter le schéma portable et les tests d'intégrité localement.
+3. Déployer un environnement de préproduction isolé.
+4. Appliquer les migrations avec un compte dédié après revue.
+5. Exécuter tests d'autorisation, sauvegarde/restauration et tests de charge.
+6. Seulement après validation, provisionner la production et ouvrir le trafic.
 
+Les migrations doivent rester compatibles PostgreSQL standard. Les extensions éventuelles seront listées, versionnées et justifiées. Aucun déploiement réel n'est déclaré à ce stade.
 
-## Contrat de service v0.1
+## Limites et preuves
 
-Le client ne doit jamais recevoir de clé `service_role`. Les opérations de provisioning des espaces et adhésions, l'écriture du journal d'audit et les arbitrages privilégiés passent par une fonction serveur authentifiée. Le client utilise uniquement une clé publishable et une session Auth; RLS reste la frontière d'autorisation des données.
-
-Les transitions `INTEGRATED → VERIFIED → ACCEPTED` doivent être contrôlées par le backend et accompagnées de références de preuve. Cette première proposition SQL ne crée pas encore de fonction de transition, de trigger d'audit ou de fonction Edge.
+Le schéma est une proposition statique. Aucun PostgreSQL Scaleway n'a été créé, aucune API n'est déployée et aucun test SQL/RLS n'a été exécuté sur un service distant. La validation humaine du fournisseur, du budget et des paramètres de sécurité reste nécessaire.
