@@ -10,7 +10,7 @@ API métier indépendante de tout fournisseur BaaS.
 - PostgreSQL via `pg`
 - OIDC/JWKS via `jose`
 - Validation via Zod
-- Tests unitaires via Vitest
+- Tests via Vitest
 
 ## Démarrage local
 
@@ -28,16 +28,30 @@ Renseigner un fournisseur OIDC de test et une base PostgreSQL locale. Ne pas uti
 - `GET /api/v1/workspaces/:workspaceId/tasks`
 - `POST /api/v1/workspaces/:workspaceId/tasks`
 
-Les routes métier exigent un JWT Bearer valide. Le claim `sub` doit être un UUID interne stable. L'API charge les adhésions depuis PostgreSQL à chaque requête sensible et applique les droits au niveau workspace/bureau.
+Les routes métier exigent un JWT Bearer valide. Le claim OIDC `iss + sub` est associé à un UUID interne dans `fa_identities`; le format du subject OIDC reste libre. L'API charge les adhésions depuis PostgreSQL à chaque requête sensible et applique les droits au niveau workspace/bureau.
 
 ## Migrations
 
-Le premier schéma de base est copié depuis le document de proposition dans `migrations/001_initial.sql`. Il doit être relu et testé sur une base jetable avant tout déploiement.
+Appliquer dans l'ordre, sur une base locale ou jetable :
+1. `migrations/001_initial.sql`
+2. `migrations/002_identity_mapping.sql`
+
+Le premier schéma est dérivé de la proposition documentaire. Les migrations doivent être relues et testées avant tout déploiement.
+
+## Tests
+
+```bash
+npm test
+npm run build
+```
+
+Les tests actuels couvrent les règles de rôle, la validation des entrées et des scénarios API simulés. Ils ne remplacent pas les tests d'intégration contre PostgreSQL réel ni les tests OIDC avec un fournisseur de test.
 
 ## Sécurité
 
 - La base PostgreSQL ne doit pas être exposée au navigateur.
 - Le compte runtime doit être distinct du compte de migration et limité aux opérations nécessaires.
+- Les identités OIDC doivent être provisionnées par un administrateur de confiance dans `fa_identities`.
 - Aucun secret n'est fourni dans le dépôt.
 - Les écritures d'audit et les transitions VERIFIED/ACCEPTED nécessitent des commandes backend dédiées avant production.
 
