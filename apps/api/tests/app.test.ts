@@ -75,6 +75,14 @@ describe("Production Hub task API", () => {
     await app.close();
   });
 
+  it("checks database readiness without authentication", async () => {
+    const app = buildApp({ pool: fakePool([[{ "?column?": 1 }]]), tokenVerifier, logger: false });
+    const response = await app.inject({ method: "GET", url: "/ready" });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toMatchObject({ status: "ready", database: "reachable" });
+    await app.close();
+  });
+
   it("serves health without authentication", async () => {
     const app = buildApp({ pool: fakePool([]), tokenVerifier, logger: false });
     const response = await app.inject({ method: "GET", url: "/health" });
