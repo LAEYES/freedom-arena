@@ -53,6 +53,28 @@ describe("Production Hub task API", () => {
     await app.close();
   });
 
+  it("creates a task for an authorized producer", async () => {
+    const pool = fakePool([
+      [{ workspace_id: workspaceId, user_id: userId, role: "producer", office_code: null }],
+      [{ id: "task-1", task_key: "DA-002", title: "Create a biome asset", office_code: "DA", priority: "P2", status: "PROPOSED" }],
+    ]);
+    const app = buildApp({ pool, tokenVerifier, logger: false });
+    const response = await app.inject({
+      method: "POST",
+      url: `/api/v1/workspaces/${workspaceId}/tasks`,
+      headers: { authorization: "Bearer test-token" },
+      payload: {
+        taskKey: "DA-002",
+        title: "Create a biome asset",
+        officeCode: "DA",
+      },
+    });
+    expect(response.statusCode).toBe(201);
+    expect(response.json()).toMatchObject({ data: { task_key: "DA-002", status: "PROPOSED" } });
+    expect(pool.query).toHaveBeenCalledTimes(2);
+    await app.close();
+  });
+
   it("serves health without authentication", async () => {
     const app = buildApp({ pool: fakePool([]), tokenVerifier, logger: false });
     const response = await app.inject({ method: "GET", url: "/health" });
