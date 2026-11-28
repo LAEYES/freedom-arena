@@ -52,7 +52,7 @@ export function buildApp(deps: AppDependencies): FastifyInstance {
   app.decorateRequest("principal", null);
 
   app.addHook("preHandler", async (request, reply) => {
-    if (request.url === "/health") return;
+    if (request.url === "/health" || request.url === "/ready") return;
     const authorization = request.headers.authorization;
     if (!authorization?.startsWith("Bearer ")) {
       reply.code(401).send({ error: "UNAUTHENTICATED", message: "Bearer token required" });
