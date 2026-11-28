@@ -219,12 +219,12 @@ for select to authenticated using (exists (
 create policy fa_dependencies_insert_lead on public.fa_task_dependencies
 for insert to authenticated with check (exists (
   select 1 from public.fa_workspace_memberships m where m.workspace_id = fa_task_dependencies.workspace_id and m.user_id = (select auth.uid())
-    and m.role in ('owner','producer','office_lead')
+    and m.role in ('owner','producer')
 ));
 create policy fa_dependencies_delete_lead on public.fa_task_dependencies
 for delete to authenticated using (exists (
   select 1 from public.fa_workspace_memberships m where m.workspace_id = fa_task_dependencies.workspace_id and m.user_id = (select auth.uid())
-    and m.role in ('owner','producer','office_lead')
+    and m.role in ('owner','producer')
 ));
 
 create policy fa_assets_select_member on public.fa_assets
@@ -281,17 +281,14 @@ create policy fa_audit_select_member on public.fa_audit_events
 for select to authenticated using (exists (
   select 1 from public.fa_workspace_memberships m where m.workspace_id = fa_audit_events.workspace_id and m.user_id = (select auth.uid())
 ));
-create policy fa_audit_insert_member on public.fa_audit_events
-for insert to authenticated with check (
-  actor_user_id = (select auth.uid()) and exists (
-    select 1 from public.fa_workspace_memberships m where m.workspace_id = fa_audit_events.workspace_id and m.user_id = (select auth.uid())
-  )
-);
+-- Audit-event writes are intentionally reserved for trusted server-side code.
+-- No INSERT/UPDATE/DELETE grant or authenticated policy is created for this table.
 
 -- Explicit grants: tables are intentionally not exposed to anon.
 grant select on public.fa_workspaces, public.fa_workspace_memberships to authenticated;
 grant select, insert, update, delete on public.fa_tasks, public.fa_task_dependencies, public.fa_assets, public.fa_risks, public.fa_decisions to authenticated;
-grant select, insert on public.fa_evidence, public.fa_audit_events to authenticated;
+grant select, insert on public.fa_evidence to authenticated;
+grant select on public.fa_audit_events to authenticated;
 grant usage, select on sequence public.fa_audit_events_id_seq to authenticated;
 
 commit;
