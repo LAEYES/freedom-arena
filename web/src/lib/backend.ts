@@ -1,44 +1,16 @@
 import type { PlayerState } from '../game';
+import { loadPlayerApi, savePlayerApi } from './api';
 
-const apiUrl = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '');
-const localIdKey = 'freedom-arena-player-id';
-
-function playerId() {
-  const existing = localStorage.getItem(localIdKey);
-  if (existing) return existing;
-  const id = crypto.randomUUID();
-  localStorage.setItem(localIdKey, id);
-  return id;
-}
-
-export const isBackendConfigured = Boolean(apiUrl);
+export const isBackendConfigured = Boolean(
+  (import.meta.env.VITE_API_URL as string | undefined)?.trim()
+);
 
 export async function syncPlayerRemote(player: PlayerState) {
-  if (!apiUrl) return { player: null, error: null };
-  try {
-    const response = await fetch(apiUrl + '/player', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ id: playerId(), player }),
-    });
-    if (!response.ok) throw new Error('Backend HTTP ' + response.status);
-    const data = await response.json() as { player?: PlayerState };
-    return { player: data.player ?? null, error: null };
-  } catch (error) {
-    return { player: null, error: error instanceof Error ? error : new Error('Backend unavailable') };
-  }
+  return savePlayerApi(player);
 }
 
 export async function loadOrCreatePlayerRemote(localPlayer: PlayerState) {
-  if (!apiUrl) return { player: null, error: null };
-  try {
-    const id = playerId();
-    const response = await fetch(apiUrl + '/player?id=' + encodeURIComponent(id));
-    if (!response.ok) throw new Error('Backend HTTP ' + response.status);
-    const data = await response.json() as { player?: PlayerState | null };
-    if (data.player) return { player: data.player, error: null };
-    return await syncPlayerRemote(localPlayer);
-  } catch (error) {
-    return { player: null, error: error instanceof Error ? error : new Error('Backend unavailable') };
-  }
+  const loaded = await loadPlayerApi();
+  if (loaded.error || loaded.player) return loaded;
+  return savePlayerApi(localPlayer);
 }
