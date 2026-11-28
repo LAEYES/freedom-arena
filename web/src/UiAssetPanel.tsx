@@ -1,24 +1,44 @@
-import { Suspense, useMemo } from "react";
+import { Component, Suspense, useMemo, type ErrorInfo, type ReactNode } from "react";
 import { Canvas } from "@react-three/fiber";
-import { Center, Environment, useGLTF } from "@react-three/drei";
+import { Center, useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { UI_ASSETS, UI_ASSET_META, type UiAssetKey } from "./uiAssets";
 import "./uiAssets.css";
+
+class AssetErrorBoundary extends Component<
+  { asset: UiAssetKey; children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: Error, _info: ErrorInfo) {
+    console.error(`[FreedomArena] GLB load failed for ${this.props.asset}`, error);
+  }
+
+  render() {
+    return this.state.failed
+      ? <FailureState asset={this.props.asset} />
+      : this.props.children;
+  }
+}
 
 function Model({ asset }: { asset: UiAssetKey }) {
   const { scene } = useGLTF(UI_ASSETS[asset]);
   const clone = useMemo(() => {
     const root = scene.clone(true);
     root.traverse((object) => {
-      if (object instanceof THREE.Mesh) {
-        object.castShadow = true;
-        object.receiveShadow = true;
-        const materials = Array.isArray(object.material) ? object.material : [object.material];
-        materials.forEach((material) => {
-          if ("metalness" in material) material.metalness = Math.min(1, Math.max(0, material.metalness));
-          if ("roughness" in material) material.roughness = Math.min(1, Math.max(0.12, material.roughness));
-        });
-      }
+      if (!(object instanceof THREE.Mesh)) return;
+      object.castShadow = true;
+      object.receiveShadow = true;
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      materials.forEach((material) => {
+        if ("metalness" in material) material.metalness = THREE.MathUtils.clamp(material.metalness, 0, 1);
+        if ("roughness" in material) material.roughness = THREE.MathUtils.clamp(material.roughness, 0.12, 1);
+      });
     });
     return root;
   }, [scene]);
@@ -30,9 +50,9 @@ function LoadingState() {
 }
 
 function FailureState({ asset }: { asset: UiAssetKey }) {
-  return <div className="fa-ui-fallback" role="img" aria-label={UI_ASSET_META[asset].label}>
+  return <div className="fa-ui-fallback" role="status" aria-label={UI_ASSET_META[asset].label}>
     <span>{UI_ASSET_META[asset].label}</span>
-    <small>Modèle 3D indisponible — interface de secours active</small>
+    <small>Modèle 3D non disponible — emplacement réservé conservé</small>
   </div>;
 }
 
@@ -47,27 +67,21 @@ export function UiAssetPanel({
 }) {
   const meta = UI_ASSET_META[asset];
   return <div className={`fa-ui-asset ${className}`} style={{ aspectRatio: String(meta.aspect) }}>
-    <Canvas
-      dpr={[1, 1.5]}
-      camera={{ position: [0, 0, 3.6], fov: 34 }}
-      gl={{ alpha: true, antialias: true, powerPreference: "low-power" }}
-      frameloop={interactive ? "always" : "demand"}
-      aria-label={meta.label}
-    >
-      <ambientLight intensity={1.35} />
-      <directionalLight position={[3, 4, 5]} intensity={2.1} />
-      <Suspense fallback={null}>
-        <Environment preset="city" />
-        <Model asset={asset} />
-      </Suspense>
-    </Canvas>
-    <Suspense fallback={<LoadingState />}><AssetLoadGuard asset={asset} /></Suspense>
+    <AssetErrorBoundary asset={asset}>
+      <Canvas
+        dpr={[1, 1.5]}
+        camera={{ position: [0, 0, 3.6], fov: 34 }}
+        gl={{ alpha: true, antialias: true, powerPreference: "low-power" }}
+        frameloop={interactive ? "always" : "demand"}
+      >
+        <ambientLight intensity={1.35} />
+        <directionalLight position={[3, 4, 5]} intensity={2.1} />
+        <Suspense fallback={null}>
+          <Model asset={asset} />
+        </Suspense>
+      </Canvas>
+    </AssetErrorBoundary>
   </div>;
-}
-
-function AssetLoadGuard({ asset }: { asset: UiAssetKey }) {
-  const gltf = useGLTF(UI_ASSETS[asset]);
-  return gltf.scene ? null : <FailureState asset={asset} />;
 }
 
 export function FreedomArenaUiShowcase() {
@@ -81,8 +95,4 @@ export function FreedomArenaUiShowcase() {
       </article>)}
     </div>
   </section>;
-}
-
-for (const asset of Object.keys(UI_ASSETS) as UiAssetKey[]) {
-  useGLTF.preload(UI_ASSETS[asset]);
 }
