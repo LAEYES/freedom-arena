@@ -1,62 +1,92 @@
 param(
-  [Parameter(Mandatory = $true)]
+  [Parameter(Mandatory = $true, ParameterSetName = "Archive")]
+  [ValidateNotNullOrEmpty()]
+  [string]$ArchivePath,
+
+  [Parameter(Mandatory = $true, ParameterSetName = "Folder")]
   [ValidateNotNullOrEmpty()]
   [string]$SourceDirectory
 )
 
 $ErrorActionPreference = "Stop"
 $Branch = "feat/meshy-ui-assets-integration"
-$TargetDirectory = Join-Path (Get-Location) "web/public/assets/ui"
+$RepoRoot = (Get-Location).Path
+$TargetDirectory = Join-Path $RepoRoot "web/public/assets/ui"
+$TempDirectory = $null
 
+# These are the ten files actually supplied in the current upload batch.
+# Four material variants are kept under variants/ and are not mislabelled
+# as the missing crest, guild, map or quest assets.
 $Assets = @(
-  "fa-ui-frame-001.glb",
-  "fa-ui-crest-001.glb",
-  "fa-ui-hud-001.glb",
-  "fa-ui-inv-001.glb",
-  "fa-ui-char-001.glb",
-  "fa-ui-skill-001.glb",
-  "fa-ui-market-001.glb",
-  "fa-ui-guild-001.glb",
-  "fa-ui-map-001.glb",
-  "fa-ui-quest-001.glb"
+  @{ Name = "fa-ui-frame-001.glb"; Relative = "fa-ui-frame-001.glb" },
+  @{ Name = "fa-ui-hud-001.glb"; Relative = "fa-ui-hud-001.glb" },
+  @{ Name = "fa-ui-inv-001.glb"; Relative = "fa-ui-inv-001.glb" },
+  @{ Name = "fa-ui-char-001.glb"; Relative = "fa-ui-char-001.glb" },
+  @{ Name = "fa-ui-skill-001.glb"; Relative = "fa-ui-skill-001.glb" },
+  @{ Name = "fa-ui-market-001.glb"; Relative = "fa-ui-market-001.glb" },
+  @{ Name = "fa-ui-inv-material-variant-001.glb"; Relative = "variants/fa-ui-inv-material-variant-001.glb" },
+  @{ Name = "fa-ui-char-material-variant-001.glb"; Relative = "variants/fa-ui-char-material-variant-001.glb" },
+  @{ Name = "fa-ui-skill-material-variant-001.glb"; Relative = "variants/fa-ui-skill-material-variant-001.glb" },
+  @{ Name = "fa-ui-market-material-variant-001.glb"; Relative = "variants/fa-ui-market-material-variant-001.glb" }
 )
 
-if (-not (Test-Path -LiteralPath $SourceDirectory -PathType Container)) {
-  throw "Source directory not found: $SourceDirectory"
-}
-if (-not (Test-Path -LiteralPath (Join-Path (Get-Location) ".git"))) {
+if (-not (Test-Path -LiteralPath (Join-Path $RepoRoot ".git"))) {
   throw "Run this script from the Freedom Arena repository root."
 }
 
-$Missing = @($Assets | Where-Object {
-  -not (Test-Path -LiteralPath (Join-Path $SourceDirectory $_) -PathType Leaf)
-})
-if ($Missing.Count -gt 0) {
-  throw ("Missing GLB files: " + ($Missing -join ", "))
-}
-
-New-Item -ItemType Directory -Force -Path $TargetDirectory | Out-Null
-foreach ($Asset in $Assets) {
-  $Source = Join-Path $SourceDirectory $Asset
-  $Destination = Join-Path $TargetDirectory $Asset
-  Copy-Item -LiteralPath $Source -Destination $Destination -Force
-  $Bytes = (Get-Item -LiteralPath $Destination).Length
-  if ($Bytes -lt 1024) {
-    throw "Suspiciously small GLB file ($Bytes bytes): $Asset"
+if ($PSCmdlet.ParameterSetName -eq "Archive") {
+  if (-not (Test-Path -LiteralPath $ArchivePath -PathType Leaf)) {
+    throw "Archive not found: $ArchivePath"
   }
-  Write-Host ("OK  {0}  {1:N0} bytes" -f $Asset, $Bytes)
+  $TempDirectory = Join-Path ([System.IO.Path]::GetTempPath()) ("fa-glb-" + [guid]::NewGuid().ToString("N"))
+  New-Item -ItemType Directory -Path $TempDirectory | Out-Null
+  Expand-Archive -LiteralPath $ArchivePath -DestinationPath $TempDirectory -Force
+  $SourceDirectory = Join-Path $TempDirectory "web/public/assets/ui"
+} elseif (-not (Test-Path -LiteralPath $SourceDirectory -PathType Container)) {
+  throw "Source directory not found: $SourceDirectory"
 }
 
-git switch $Branch
-if ($LASTEXITCODE -ne 0) { throw "Could not switch to $Branch" }
+try {
+  $Missing = @($Assets | Where-Object {
+    -not (Test-Path -LiteralPath (Join-Path $SourceDirectory $_.Name) -PathType Leaf)
+  })
+  if ($Missing.Count -gt 0) {
+    throw ("Missing GLB files: " + (($Missing | ForEach-Object { $_.Name }) -join ", "))
+  }
 
-git add -- "web/public/assets/ui/*.glb"
-if ($LASTEXITCODE -ne 0) { throw "git add failed" }
+  foreach ($Asset in $Assets) {
+    $Source = Join-Path $SourceDirectory $Asset.Name
+    $Destination = Join-Path $TargetDirectory $Asset.Relative
+    New-Item -ItemType Directory -Force -Path (Split-Path $Destination) | Out-Null
 
-git commit -m "assets(ui): add ten textured Meshy GLB models"
-if ($LASTEXITCODE -ne 0) { throw "git commit failed (check git status; files may already be committed)" }
+    $Bytes = [System.IO.File]::ReadAllBytes($Source)
+    if ($Bytes.Length -lt 1024 -or [System.Text.Encoding]::ASCII.GetString($Bytes, 0, 4) -ne "glTF") {
+      throw "Invalid or suspicious GLB file: $($Asset.Name)"
+    }
+    if ([BitConverter]::ToUInt32($Bytes, 8) -ne $Bytes.Length) {
+      throw "GLB container length mismatch: $($Asset.Name)"
+    }
 
-git push origin $Branch
-if ($LASTEXITCODE -ne 0) { throw "git push failed" }
+    [System.IO.File]::WriteAllBytes($Destination, $Bytes)
+    Write-Host ("OK  {0}  {1:N0} bytes" -f $Asset.Relative, $Bytes.Length)
+  }
 
-Write-Host "GLB import pushed. Verify the GitHub Actions checks and PR #38 before merging."
+  git switch $Branch
+  if ($LASTEXITCODE -ne 0) { throw "Could not switch to $Branch" }
+
+  git add -- "web/public/assets/ui/*.glb" "web/public/assets/ui/variants/*.glb"
+  if ($LASTEXITCODE -ne 0) { throw "git add failed" }
+
+  git commit -m "assets(ui): add ten uploaded Meshy GLB models"
+  if ($LASTEXITCODE -ne 0) { throw "git commit failed; inspect git status before retrying" }
+
+  git push origin $Branch
+  if ($LASTEXITCODE -ne 0) { throw "git push failed" }
+
+  Write-Host "GLB batch pushed. Check GitHub Actions and PR #38 before merge."
+}
+finally {
+  if ($TempDirectory -and (Test-Path -LiteralPath $TempDirectory)) {
+    Remove-Item -LiteralPath $TempDirectory -Recurse -Force
+  }
+}
