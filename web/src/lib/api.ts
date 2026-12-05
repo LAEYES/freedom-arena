@@ -1,17 +1,8 @@
 import type { PlayerState } from '../game';
+import { supabase } from './supabase';
 
 const API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '')
   || 'https://freedom-arena-api.aymericlecloitrematernat.workers.dev';
-
-const PLAYER_ID_KEY = 'freedomarena:player:id';
-
-function getPlayerId(): string {
-  const existing = window.localStorage.getItem(PLAYER_ID_KEY);
-  if (existing) return existing;
-  const id = crypto.randomUUID();
-  window.localStorage.setItem(PLAYER_ID_KEY, id);
-  return id;
-}
 
 function normalizeApiPlayer(player: PlayerState): PlayerState {
   return {
@@ -24,11 +15,28 @@ function normalizeApiPlayer(player: PlayerState): PlayerState {
   };
 }
 
+async function getAuthorizationHeader(): Promise<string> {
+  if (!supabase) throw new Error('Supabase Auth is not configured');
+
+  let { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+
+  if (!data.session) {
+    const anonymous = await supabase.auth.signInAnonymously();
+    if (anonymous.error || !anonymous.data.session) {
+      throw anonymous.error ?? new Error('Supabase anonymous sign-in failed');
+    }
+    data = { ...data, session: anonymous.data.session };
+  }
+
+  return `Bearer ${data.session!.access_token}`;
+}
+
 export async function loadPlayerApi(): Promise<{ player: PlayerState | null; error: Error | null }> {
   try {
-    const id = getPlayerId();
-    const response = await fetch(`${API_URL}/player?id=${encodeURIComponent(id)}`, {
-      headers: { accept: 'application/json' },
+    const authorization = await getAuthorizationHeader();
+    const response = await fetch(`${API_URL}/player`, {
+      headers: { accept: 'application/json', authorization },
     });
     if (!response.ok) throw new Error(`Player API GET failed: ${response.status}`);
     const body = await response.json() as { player?: PlayerState | null };
@@ -40,11 +48,11 @@ export async function loadPlayerApi(): Promise<{ player: PlayerState | null; err
 
 export async function savePlayerApi(player: PlayerState): Promise<{ player: PlayerState | null; error: Error | null }> {
   try {
-    const id = getPlayerId();
+    const authorization = await getAuthorizationHeader();
     const response = await fetch(`${API_URL}/player`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ id, player }),
+      headers: { 'content-type': 'application/json', accept: 'application/json', authorization },
+      body: JSON.stringify({ player }),
     });
     if (!response.ok) throw new Error(`Player API POST failed: ${response.status}`);
     const body = await response.json() as { player?: PlayerState | null };
