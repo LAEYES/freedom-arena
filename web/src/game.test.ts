@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyNpcInteraction, applyPoiReward, craftArtifact, createStarterPlayer, fuseCards, getCardFusionCost, getNextRarity, isValidPlayerState, normalizePlayer, upgradeCard, type Card } from './game';
+import { applyNpcInteraction, applyPoiReward, buildWorkshop, craftArtifact, createStarterPlayer, fuseCards, getCardFusionCost, getNextRarity, isValidPlayerState, normalizePlayer, upgradeCard, type Card } from './game';
 import { generateWorldEvent, getWorldEventPhase, getWorldEventPoint, getWorldEventProgress, zones } from './world';
 
 describe('RPGQG core', () => {
@@ -41,7 +41,7 @@ describe('RPGQG core', () => {
   it('crafts artifacts only when all recipe materials are available', () => {
     const insufficient = craftArtifact(base, 'iron_relic');
     expect(insufficient).toBe(base);
-    const funded = { ...base, inventory: [{ itemId: 'iron_ore' as const, quantity: 4 }, { itemId: 'stone' as const, quantity: 2 }] };
+    const funded = { ...base, inventory: [{ itemId: 'iron_ore' as const, quantity: 4 }, { itemId: 'stone' as const, quantity: 2 }], buildings: [{ id: 'w1', type: 'workshop' as const, zoneId: 'outpost', x: 0, y: 0, level: 1, createdAt: 1 }] };
     const crafted = craftArtifact(funded, 'iron_relic');
     expect(crafted.artifacts).toHaveLength(1);
     expect(crafted.artifacts[0]).toMatchObject({ name: 'Relique de fer', rarity: 'Rare', power: 10 });
@@ -49,11 +49,25 @@ describe('RPGQG core', () => {
     expect(crafted.professions.find(p => p.profession === 'crafting')?.xp).toBe(25);
   });
 
+  it('builds one workshop per zone and charges its material cost', () => {
+    const stocked = { ...base, inventory: [{ itemId: 'wood' as const, quantity: 8 }, { itemId: 'stone' as const, quantity: 5 }] };
+    const built = buildWorkshop(stocked);
+    expect(built.buildings).toHaveLength(1);
+    expect(built.inventory).toEqual([{ itemId: 'wood', quantity: 2 }, { itemId: 'stone', quantity: 1 }]);
+    expect(buildWorkshop(built)).toBe(built);
+  });
+
+  it('prevents artifact crafting outside a workshop zone', () => {
+    const funded = { ...base, inventory: [{ itemId: 'iron_ore' as const, quantity: 4 }, { itemId: 'stone' as const, quantity: 2 }] };
+    expect(craftArtifact(funded, 'iron_relic')).toBe(funded);
+  });
+
   it('normalizes legacy saves with empty economy collections', () => {
     const legacy = normalizePlayer({ ...base, inventory: undefined, professions: undefined, artifacts: undefined });
     expect(legacy.inventory).toEqual([]);
     expect(legacy.professions).toHaveLength(4);
     expect(legacy.artifacts).toEqual([]);
+    expect(legacy.buildings).toEqual([]);
     expect(isValidPlayerState(legacy)).toBe(true);
   });
 
