@@ -24,7 +24,6 @@ jobs:
       run:
         working-directory: web
     env:
-      VITE_API_URL: ${{ vars.VITE_API_URL }}
       VITE_HOSTINGER: 'true'
     steps:
       - uses: actions/checkout@v4
@@ -58,7 +57,7 @@ jobs:
             **/api/**
             **/.ftp-deploy-sync-state.json
       - name: Upload Hostinger PHP API
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && vars.HOSTINGER_API_READY == 'true'
         uses: SamKirkland/FTP-Deploy-Action@v4.3.6
         with:
           server: 92.113.24.10
