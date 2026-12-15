@@ -1,6 +1,7 @@
 import {
   AnimationGroup,
   LoadAssetContainerAsync,
+  Observer,
   Scene,
   TransformNode,
 } from '@babylonjs/core';
@@ -43,7 +44,7 @@ export async function loadAnimatedCharacter(
   characterContainer.addAllToScene();
   const controller = new CharacterAnimationController(scene);
   const loadedGroups: AnimationGroup[] = [];
-  let frameObserver: ReturnType<typeof scene.onBeforeRenderObservable.add> | null = null;
+  let frameObserver: Observer<Scene> | null = null;
 
   try {
     const entries = Object.entries(animationUrls) as [CharacterAnimationState, string][];
