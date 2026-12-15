@@ -135,7 +135,7 @@ export function BabylonWorldCanvas(props: Props) {
       const remote = MeshBuilder.CreateCylinder('remote-player-' + index, {
         diameter: 0.38, height: 0.82, tessellation: 8,
       }, scene);
-      const p = worldPosition(entry.x, entry.y);
+      const p = worldPosition(entry.worldTile.x, entry.worldTile.y);
       remote.position.set(p.x, 0.42, p.z);
       remote.material = remoteMaterial;
       remote.isPickable = false;
