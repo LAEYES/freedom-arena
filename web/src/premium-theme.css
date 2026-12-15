@@ -68,3 +68,11 @@ html{scroll-padding-top:88px}
  .world-hud-bottom button,.world-hud-bottom a{min-height:46px;padding:5px 3px;font-size:10px}
 }
 @media(max-width:360px){.world-hud-top{grid-template-columns:repeat(2,minmax(0,1fr));max-width:70%}.world-hud-bottom{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Compact interactive world minimap */
+.world-minimap{position:absolute;z-index:6;right:12px;top:82px;width:180px;padding:7px;border:1px solid rgba(229,185,103,.5);border-radius:10px;background:rgba(7,12,20,.9);box-shadow:0 8px 24px rgba(0,0,0,.32);backdrop-filter:blur(10px)}
+.world-minimap>span,.world-minimap>small{display:block;color:#e5d7b8;font-size:9px;letter-spacing:.08em;text-transform:uppercase}
+.world-minimap canvas{display:block;width:100%;height:auto;margin:5px 0;border:1px solid rgba(255,255,255,.18);border-radius:4px;image-rendering:pixelated;touch-action:manipulation;cursor:crosshair}
+.world-minimap>small{color:#aebdcb;font-size:8px}
+@media(max-width:600px){.world-minimap{right:7px;top:72px;width:clamp(112px,34vw,150px);padding:5px}.world-minimap>span{font-size:8px}}
