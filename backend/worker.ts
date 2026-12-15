@@ -86,7 +86,7 @@ const fromRow = (row: Record<string, unknown>) => ({
 
 let jwks: ReturnType<typeof createRemoteJWKSet> | undefined;
 const getJwks = (domain: string) => {
-  const normalized = domain.replace(/^https?:\\/\\//, "").replace(/\\/$/, "");
+  const normalized = domain.replace("https://", "").replace("http://", "").replace(/\/$/, "");
   if (!jwks) jwks = createRemoteJWKSet(new URL(`https://${normalized}/cdn-cgi/access/certs`));
   return jwks;
 };
@@ -95,7 +95,7 @@ async function authenticatedSubject(request: Request, env: Env): Promise<string 
   const assertion = request.headers.get("cf-access-jwt-assertion");
   if (!assertion || !env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD) return null;
   try {
-    const domain = env.ACCESS_TEAM_DOMAIN.replace(/^https?:\\/\\//, "").replace(/\\/$/, "");
+    const domain = env.ACCESS_TEAM_DOMAIN.replace("https://", "").replace("http://", "").replace(/\/$/, "");
     const { payload } = await jwtVerify(assertion, getJwks(domain), {
       issuer: `https://${domain}`,
       audience: env.ACCESS_AUD,
