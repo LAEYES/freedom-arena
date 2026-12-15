@@ -55,5 +55,7 @@ describe('items and player economy', () => {
       .toMatchObject({ ok: false, reason: 'insufficient_funds' });
     expect(executePlayerTrade({ playerId: 'buyer', credits: 100 }, { playerId: 'seller', credits: 0 }, [{ itemId: 'scrap-metal', quantity: 1 }], [], listing, 2))
       .toMatchObject({ ok: false, reason: 'insufficient_stock' });
+    expect(executePlayerTrade({ playerId: 'buyer', credits: -1 }, { playerId: 'seller', credits: 0 }, [{ itemId: 'scrap-metal', quantity: 5 }], [], listing, 1))
+      .toMatchObject({ ok: false, reason: 'invalid_inventory' });
   });
 });
