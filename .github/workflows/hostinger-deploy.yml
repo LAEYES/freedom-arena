@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - "web/**"
+      - "api/**"
+      - "database/**"
       - ".github/workflows/hostinger-deploy.yml"
   pull_request:
     paths:
@@ -44,3 +46,20 @@ jobs:
           exclude: |
             **/.git*
             **/.git*/**
+      - name: Upload Hostinger PHP API
+        if: github.event_name != 'pull_request'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.6
+        with:
+          server: 92.113.24.10
+          username: u700346517.MRIC
+          password: ${{ secrets.HOSTINGER_FTP_PASSWORD }}
+          protocol: ftp
+          port: 21
+          local-dir: api/
+          server-dir: /public_html/freedom-arena/api/
+          dangerous-clean-slate: false
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/*.sql
+            **/.env*
