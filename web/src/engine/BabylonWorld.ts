@@ -5,7 +5,6 @@ import {
   DirectionalLight,
   Engine,
   HemisphericLight,
-  Mesh,
   MeshBuilder,
   Scene,
   StandardMaterial,
