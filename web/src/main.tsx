@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useRef, useState } from 'react';
+import { StrictMode, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { loadPlayerApi, savePlayerApi } from './lib/api';
 import { joinZonePresence, updateZonePresence, type ZonePresence } from './lib/realtime';
 import { createRoot } from 'react-dom/client';
@@ -485,7 +485,7 @@ function WorldMiniMap({ zoneId, worldTile, waypoint, onTileMove }: { zoneId: str
     ctx.strokeStyle = '#e5b967'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc((worldTile.x + .5) * cellW, (worldTile.y + .5) * cellH, 4, 0, Math.PI * 2); ctx.stroke();
     ctx.fillStyle = '#f5f7fb'; ctx.beginPath(); ctx.arc((worldTile.x + .5) * cellW, (worldTile.y + .5) * cellH, 1.8, 0, Math.PI * 2); ctx.fill();
   }, [zoneId, worldTile.x, worldTile.y, waypoint?.x, waypoint?.y]);
-  const handlePointer = (event: React.PointerEvent<HTMLCanvasElement>) => { const rect = event.currentTarget.getBoundingClientRect(); const x = Math.max(0, Math.min(59, Math.floor((event.clientX - rect.left) / rect.width * 60))); const y = Math.max(0, Math.min(39, Math.floor((event.clientY - rect.top) / rect.height * 40))); onTileMove(x, y); };
+  const handlePointer = (event: ReactPointerEvent<HTMLCanvasElement>) => { const rect = event.currentTarget.getBoundingClientRect(); const x = Math.max(0, Math.min(59, Math.floor((event.clientX - rect.left) / rect.width * 60))); const y = Math.max(0, Math.min(39, Math.floor((event.clientY - rect.top) / rect.height * 40))); onTileMove(x, y); };
   return <div className="world-minimap"><span>MINIMAP · {zoneId}</span><canvas ref={canvasRef} onPointerDown={handlePointer} role="img" aria-label="Carte tactique. Touchez pour vous déplacer."/><small>Vous · waypoint</small></div>;
 }
 
