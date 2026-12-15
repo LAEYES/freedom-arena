@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "provider": "Meshy",
+  "engine": "Babylon.js",
+  "format": "glb",
+  "status": "tasks_verified_assets_not_yet_committed",
+  "characters": {
+    "hero": {
+      "rigTaskId": "01a27bf0-e5e5-77a8-9dfa-dab3a212479a",
+      "assetPath": "assets/3d/meshy-v2/hero/character.glb",
+      "animations": {
+        "idle": {
+          "taskId": "01a27bf2-e9d6-70ec-b362-8647e3a531e0",
+          "sourceName": "Idle",
+          "assetPath": "assets/3d/meshy-v2/hero/idle.glb",
+          "loop": true
+        },
+        "walk": {
+          "taskId": "01a27bf2-d66f-76dc-909f-08f81e62bcce",
+          "sourceName": "Casual Walk",
+          "assetPath": "assets/3d/meshy-v2/hero/walk.glb",
+          "loop": true
+        },
+        "run": {
+          "taskId": "01a27bf2-dd52-747f-b2e1-db48d0f08763",
+          "sourceName": "Run 2",
+          "assetPath": "assets/3d/meshy-v2/hero/run.glb",
+          "loop": true
+        },
+        "special": {
+          "taskId": "01a27bf2-e467-757f-b883-2522dc94961c",
+          "sourceName": "Double Combo Attack",
+          "assetPath": "assets/3d/meshy-v2/hero/special.glb",
+          "loop": false
+        }
+      }
+    },
+    "enemy": {
+      "rigTaskId": "01a27bf0-ddf8-7509-b116-965d8cccb8be",
+      "assetPath": "assets/3d/meshy-v2/enemy/character.glb",
+      "animations": {
+        "idle": {
+          "taskId": "01a27bf2-cf74-72ee-ab65-ef02855065fd",
+          "sourceName": "Idle",
+          "assetPath": "assets/3d/meshy-v2/enemy/idle.glb",
+          "loop": true
+        },
+        "walk": {
+          "taskId": "01a27bf2-f36a-7317-b1de-711a5015ebb6",
+          "sourceName": "Slow Orc Walk",
+          "assetPath": "assets/3d/meshy-v2/enemy/walk.glb",
+          "loop": true
+        },
+        "attack": {
+          "taskId": "01a27bf2-fa64-70e8-a2ef-e3f6c6295e9b",
+          "sourceName": "Attack",
+          "assetPath": "assets/3d/meshy-v2/enemy/attack.glb",
+          "loop": false
+        },
+        "hit": {
+          "taskId": "01a27bf3-0211-755d-b9f2-73ec6c7405b6",
+          "sourceName": "Hit Reaction",
+          "assetPath": "assets/3d/meshy-v2/enemy/hit.glb",
+          "loop": false
+        }
+      }
+    }
+  },
+  "validation": {
+    "meshyTasks": "SUCCEEDED",
+    "downloadableFormats": [
+      "glb",
+      "fbx"
+    ],
+    "binaryFilesPresent": false,
+    "rigCompatibilityVerified": false,
+    "runtimePlaybackVerified": false,
+    "note": "Task IDs and task status were retrieved from the connected Meshy account. Download the GLB files to the declared paths before enabling runtime loading."
+  }
+}
