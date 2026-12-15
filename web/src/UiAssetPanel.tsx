@@ -21,8 +21,7 @@ class AssetErrorBoundary extends Component<
 
 function Model({ asset }: { asset: UiAssetKey }) {
   const path = UI_ASSETS[asset];
-  if (!path) return <FailureState asset={asset} />;
-  return <LoadedModel path={path} />;
+  return <LoadedModel path={path as string} />;
 }
 
 function LoadedModel({ path }: { path: string }) {
@@ -66,6 +65,11 @@ export function UiAssetPanel({
   interactive?: boolean;
 }) {
   const meta = UI_ASSET_META[asset];
+  if (!UI_ASSETS[asset]) {
+    return <div className={`fa-ui-asset ${className}`} style={{ aspectRatio: String(meta.aspect) }}>
+      <FailureState asset={asset} />
+    </div>;
+  }
   return <div className={`fa-ui-asset ${className}`} style={{ aspectRatio: String(meta.aspect) }}>
     <AssetErrorBoundary asset={asset}>
       <Canvas
