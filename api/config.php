@@ -4,9 +4,14 @@ declare(strict_types=1);
 // Hostinger environment variables. Never commit production credentials.
 function app_config(): array {
     $required = ['DB_HOST', 'DB_NAME', 'DB_USER', 'DB_PASSWORD', 'APP_ORIGIN'];
+    $local = is_file(__DIR__ . '/config.local.php') ? require __DIR__ . '/config.local.php' : [];
+    if (!is_array($local)) $local = [];
     $config = [];
     foreach ($required as $key) {
         $value = getenv($key);
+        if (($value === false || $value === '') && isset($local[$key]) && is_string($local[$key])) {
+            $value = $local[$key];
+        }
         if ($value === false || $value === '') {
             http_response_code(503);
             header('Content-Type: application/json; charset=utf-8');
