@@ -7,7 +7,7 @@
 - TypeScript + React + Vite remain the application shell.
 - Babylon.js owns rendering, camera, lighting, scene objects and visual effects.
 - The 2D integer grid remains authoritative for movement, collision, pathfinding, range and combat.
-- World target: 64 × 64 logical tiles, with a stylized 3D isometric/hybrid camera.
+- World target: 60 × 40 logical tiles (matching the current runtime bounds: x=0–59, y=0–39), with a stylized 3D isometric/hybrid camera.
 - Existing gameplay modules, backend contracts, player persistence and multiplayer synchronization must remain behaviorally compatible.
 - Unity scenes, scripts and imported assets are retained as read-only migration references until each required behavior or asset has a verified replacement.
 - No Unity content is deleted as part of this migration.
@@ -18,7 +18,7 @@
 `web/src/engine/BabylonWorld.ts` introduces a disposable Babylon.js runtime with:
 - ArcRotateCamera configured for an isometric starting view and hybrid orbit/zoom controls;
 - hemispheric and directional lighting;
-- a 64 × 64 ground plane and visual grid;
+- a 60 × 40 ground plane and visual grid;
 - a player marker positioned from integer grid coordinates;
 - explicit resize and disposal handling.
 
