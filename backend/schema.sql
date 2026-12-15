@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS players (
   inventory TEXT NOT NULL DEFAULT '[]',
   professions TEXT NOT NULL DEFAULT '[]',
   artifacts TEXT NOT NULL DEFAULT '[]',
+  buildings TEXT NOT NULL DEFAULT '[]',
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
