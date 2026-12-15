@@ -7,6 +7,7 @@ import {
   Vector3,
 } from '@babylonjs/core';
 import { createBabylonWorld } from './engine/BabylonWorld';
+import { loadAnimatedCharacter } from './engine/animation/loadAnimatedCharacter';
 import {
   getPoiPosition,
   getTile,
@@ -93,6 +94,7 @@ function seededValue(x: number, y: number, salt: number) {
 export function BabylonWorldCanvas(props: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const runtimeRef = useRef<ReturnType<typeof createBabylonWorld> | null>(null);
+  const heroRef = useRef<Awaited<ReturnType<typeof loadAnimatedCharacter>> | null>(null);
   const callbacksRef = useRef(props);
   callbacksRef.current = props;
 
@@ -106,6 +108,26 @@ export function BabylonWorldCanvas(props: Props) {
     });
     runtimeRef.current = runtime;
     const { scene } = runtime;
+    let cancelled = false;
+    const playerMarker = scene.getMeshByName('player-marker');
+    void loadAnimatedCharacter(scene, '/assets/3d/meshy-v2/hero/character.glb', {
+      idle: '/assets/3d/meshy-v2/hero/idle.glb',
+      walk: '/assets/3d/meshy-v2/hero/walk.glb',
+      run: '/assets/3d/meshy-v2/hero/run.glb',
+      special: '/assets/3d/meshy-v2/hero/special.glb',
+    }).then((hero) => {
+      if (cancelled || scene.isDisposed) {
+        hero.dispose();
+        return;
+      }
+      heroRef.current = hero;
+      hero.root.position.copyFrom(worldPosition(callbacksRef.current.worldTile.x, callbacksRef.current.worldTile.y));
+      hero.root.position.y = 0;
+      playerMarker?.setEnabled(false);
+    }).catch((error: unknown) => {
+      // Keep the primitive player marker active when GLB files are not deployed yet.
+      console.warn('[Freedom Arena] Meshy hero assets unavailable; using primitive fallback.', error);
+    });
     const zone = getZone(props.zoneId);
     const biome = getBiomeStyle(zone.id);
 
@@ -269,6 +291,9 @@ export function BabylonWorldCanvas(props: Props) {
 
     return () => {
       scene.onPointerObservable.remove(pointerObserver);
+      cancelled = true;
+      heroRef.current?.dispose();
+      heroRef.current = null;
       runtime.dispose();
       runtimeRef.current = null;
     };
@@ -279,6 +304,10 @@ export function BabylonWorldCanvas(props: Props) {
 
   useEffect(() => {
     runtimeRef.current?.setPlayerTile(props.worldTile);
+    if (heroRef.current) {
+      heroRef.current.root.position.copyFrom(worldPosition(props.worldTile.x, props.worldTile.y));
+      heroRef.current.root.position.y = 0;
+    }
   }, [props.worldTile.x, props.worldTile.y]);
 
   return <canvas ref={canvasRef} className="world-babylon-canvas" aria-label="Freedom Arena 3D world" />;
