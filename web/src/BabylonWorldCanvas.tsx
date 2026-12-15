@@ -18,6 +18,7 @@ import {
   type WorldEvent,
 } from './world';
 import type { ZonePresence } from './lib/realtime';
+import type { PlayerBuilding } from './game';
 
 type Signal = { type: 'poi' | 'npc' | 'event'; name: string; x: number; y: number };
 
@@ -32,6 +33,7 @@ type Props = {
   worldEvent: WorldEvent;
   worldEventAge: number;
   remotePlayers: ZonePresence[];
+  buildings: PlayerBuilding[];
   onTileMove: (tileX: number, tileY: number) => void;
   onSignalSelect: (signal: Signal) => void;
 };
@@ -179,6 +181,20 @@ export function BabylonWorldCanvas(props: Props) {
       marker.metadata = { signal: { type: 'poi', name, x: tile.x, y: tile.y } satisfies Signal };
     });
 
+    const workshopMaterial = material(scene, 'player-workshop-material', new Color3(0.72, 0.48, 0.24));
+    props.buildings.filter(building => building.zoneId === zone.id).forEach(building => {
+      const p = worldPosition(building.x, building.y);
+      const base = MeshBuilder.CreateBox('player-workshop-' + building.id, { width: 1.5, depth: 1.25, height: 0.85 }, scene);
+      base.position.set(p.x, 0.43, p.z);
+      base.material = workshopMaterial;
+      base.isPickable = false;
+      const roof = MeshBuilder.CreateCylinder('player-workshop-roof-' + building.id, { diameterTop: 0, diameterBottom: 1.8, height: 0.55, tessellation: 4 }, scene);
+      roof.position.set(p.x, 1.1, p.z);
+      roof.rotation.y = Math.PI / 4;
+      roof.material = accentMaterial;
+      roof.isPickable = false;
+    });
+
     const npcs = getZoneNpcs(zone, props.worldThreat, props.worldResources, props.explorationCount);
     const npcMaterials = {
       Aegis: material(scene, 'npc-aegis', new Color3(0.36, 0.56, 0.88)),
@@ -259,7 +275,7 @@ export function BabylonWorldCanvas(props: Props) {
   }, [props.zoneId, props.worldThreat, props.worldResources, props.explorationCount,
       props.factionInfluence, props.worldEvent.title, props.worldEvent.effect,
       props.worldEvent.intensity, props.worldEvent.faction, props.worldEventAge,
-      props.remotePlayers, props.waypoint]);
+      props.remotePlayers, props.waypoint, props.buildings]);
 
   useEffect(() => {
     runtimeRef.current?.setPlayerTile(props.worldTile);
