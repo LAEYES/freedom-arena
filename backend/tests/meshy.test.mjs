@@ -23,7 +23,7 @@ afterEach(() => {
 test("createTextTo3D forces GLB output and relays Retry-After", async () => {
   let sent;
   globalThis.fetch = async (url, init) => {
-    sent = { url: String(url), body: JSON.parse(init.body), authorization: init.headers.authorization };
+    sent = { url: String(url), body: JSON.parse(init.body), authorization: new Headers(init.headers).get("authorization") };
     return new Response(JSON.stringify({ id: "task-123", status: "PENDING" }), {
       status: 200, headers: { "Retry-After": "7", "content-type": "application/json" },
     });
