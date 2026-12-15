@@ -12,6 +12,8 @@ on:
   pull_request:
     paths:
       - "web/**"
+      - "api/**"
+      - "database/**"
       - ".github/workflows/hostinger-deploy.yml"
   workflow_dispatch:
 
@@ -31,6 +33,9 @@ jobs:
           node-version: 22
       - run: npm install --no-package-lock
       - run: npm run build
+      - name: PHP syntax check
+        working-directory: .
+        run: find api -name "*.php" -print0 | xargs -0 -n1 php -l
       - name: Upload dist to Hostinger
         if: github.event_name != 'pull_request'
         uses: SamKirkland/FTP-Deploy-Action@v4.3.6
