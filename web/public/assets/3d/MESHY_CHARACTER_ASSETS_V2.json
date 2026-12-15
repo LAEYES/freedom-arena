@@ -75,6 +75,8 @@
     "binaryFilesPresent": false,
     "rigCompatibilityVerified": false,
     "runtimePlaybackVerified": false,
-    "note": "Task IDs and task status were retrieved from the connected Meshy account. Download the GLB files to the declared paths before enabling runtime loading."
+    "note": "Task IDs and task status were retrieved from the connected Meshy account. Download the GLB files to the declared paths before enabling runtime loading.",
+    "sourceBuildTests": "passed",
+    "githubActionsRun": "https://github.com/LAEYES/freedom-arena/actions/runs/49671250133"
   }
 }
