@@ -28,7 +28,7 @@ export function grantVictory(state:PlayerState):PlayerState{const victories=stat
 export function explore(state:PlayerState):PlayerState{const index=state.explorationCount;const zoneId=state.zoneId;const discovery=`${zoneId}:explore:${index}`;if(state.visitedPoiIds.includes(discovery))return state;const xp=state.xp+20;const explorationCount=index+1;const quests=state.quests.map(q=>q.id==='explore-1'&&!q.completed?{...q,progress:Math.min(q.target,q.progress+1),completed:Math.min(q.target,q.progress+1)>=q.target}:q);return{...state,xp,level:1+Math.floor(xp/100),explorationCount,lastDiscovery:`Explored ${zoneId}`,visitedPoiIds:[...state.visitedPoiIds,discovery],quests};}
 export function updatePoiQuests(state:PlayerState,action:'explore'|'loot'|'encounter'):PlayerState{return{...state,quests:state.quests.map(q=>{if(q.completed||q.id!=='explore-1'||action!=='explore')return q;const progress=Math.min(q.target,q.progress+1);return{...q,progress,completed:progress>=q.target};})};}
 export function applyPoiReward(state:PlayerState,action:'explore'|'loot'|'encounter',modifiers:{resourceYield?:number;encounterChance?:number}={},poiId?:string):PlayerState{if(poiId&&state.visitedPoiIds.includes(poiId))return state;const yieldScale=Math.max(1,Math.floor(modifiers.resourceYield??1)),encounterPressure=Math.max(0,Math.floor((modifiers.encounterChance??15)/20));const xp=state.xp+(action==='explore'?15:action==='loot'?10+yieldScale:20+encounterPressure),questState=updatePoiQuests(state,action),completedNow=questState.quests.some(q=>q.id==='explore-1'&&q.completed&&!q.rewardClaimed);return{...state,xp,level:1+Math.floor(xp/100),explorationCount:action==='explore'?state.explorationCount+1:state.explorationCount,fusionMaterials:state.fusionMaterials+(action==='loot'?yieldScale:0)+(completedNow?3:0),worldThreat:action==='encounter'?state.worldThreat+Math.max(0,encounterPressure-1):state.worldThreat,worldResources:action==='loot'?state.worldResources+yieldScale:state.worldResources,
-inventory: action==='loot' ? addResource(state.inventory, resourceForZone(state.zoneId), yieldScale) : state.inventory,
+inventory: action==='loot' ? resourcesForZone(state.zoneId).reduce((items, itemId) => addResource(items, itemId, yieldScale), state.inventory) : state.inventory,
 professions: action==='loot' ? gainProfessionXp(state.professions, state.zoneId==='dustlands'?'mining':'gathering', yieldScale*5) : state.professions,
 visitedPoiIds:poiId?[...state.visitedPoiIds,poiId]:state.visitedPoiIds,quests:questState.quests.map(q=>q.id==='explore-1'&&completedNow?{...q,rewardClaimed:true}:q)};}
 export function applyNpcInteraction(state: PlayerState, faction: Faction, action: NpcAction, npcId='legacy'): PlayerState {
@@ -109,6 +109,11 @@ export function equipCard(state:PlayerState,cardId:string|null):PlayerState{if(c
 export function getEquippedCard(state:PlayerState):Card|null{return state.cards.find(c=>c.id===state.equippedCardId)??null;}
 const STORAGE_KEY='freedomarena:rpgqg:player:v1';
 export function loadPlayer():PlayerState{try{const raw=localStorage.getItem(STORAGE_KEY);return raw?normalizePlayer(JSON.parse(raw) as Partial<PlayerState>):createStarterPlayer();}catch{return createStarterPlayer();}}
+export function resourcesForZone(zoneId: string): ResourceId[] {
+  if (zoneId === 'dustlands') return ['iron_ore', 'stone'];
+  if (zoneId === 'eclipse-ridge') return ['crystal_shard', 'fiber'];
+  return ['wood', 'fiber'];
+}
 export function resourceForZone(zoneId: string): ResourceId {
   if (zoneId === 'dustlands') return 'iron_ore';
   if (zoneId === 'eclipse-ridge') return 'crystal_shard';
