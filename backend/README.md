@@ -5,10 +5,40 @@ Production target: Cloudflare Workers + D1.
 - Worker API: `backend/worker.ts`
 - D1 schema: `backend/schema.sql`
 - Wrangler config: `backend/wrangler.toml`
-- The browser must never receive a Cloudflare secret.
-- Authentication/session validation should be added before exposing player writes publicly.
+- Public player identity: Supabase Auth.
+- Private administration: Cloudflare Access (separate routes/policies).
+- The browser must never receive a Supabase service-role key, JWT signing secret, or Cloudflare API token.
 
-## First deployment
+## Player authentication
+
+The public `/player` endpoints accept a Supabase Auth access token in
+`Authorization: Bearer <token>`. The Worker verifies the token signature against
+the Supabase project's published JWKS and validates issuer, audience and expiry.
+The verified JWT `sub` is the D1 player key. Client-supplied player IDs are ignored.
+
+Configure these non-secret Worker variables in Cloudflare or Wrangler:
+
+- `APP_ORIGIN`: exact browser origin, including scheme and host, no path.
+- `SUPABASE_URL`: canonical Supabase project URL.
+- `SUPABASE_JWT_AUD`: expected access-token audience; normally `authenticated`,
+  but confirm against the project's Auth configuration before release.
+
+Example only (replace values with the actual project configuration):
+
+```bash
+npx wrangler secret? # Do not use secrets for these public issuer/origin settings.
+npx wrangler deploy --var APP_ORIGIN:https://your-game.example --var SUPABASE_URL:https://your-project.supabase.co --var SUPABASE_JWT_AUD:authenticated
+```
+
+The Vite client uses `VITE_SUPABASE_URL` and
+`VITE_SUPABASE_PUBLISHABLE_KEY` to establish/refresh the player session. Only
+the short-lived access token is sent to the Worker. Never put a Supabase
+service-role key in a `VITE_*` variable.
+
+Cloudflare Access is reserved for private administration and must be applied
+separately. A public player JWT never grants administrative access.
+
+## First deployment and D1
 
 From `backend/`:
 
@@ -17,56 +47,61 @@ npx wrangler login
 npx wrangler d1 create freedom-arena
 ```
 
-Copy the returned database UUID into `wrangler.toml` in place of
-`REPLACE_WITH_D1_DATABASE_ID`.
-
-Then initialize the remote schema and deploy:
+For a new database, initialize the schema and deploy only after the staging
+authentication flow has been validated:
 
 ```bash
 npx wrangler d1 execute freedom-arena --remote --file=./schema.sql
 npx wrangler deploy
 ```
 
-Cloudflare documents `d1 create`, remote `d1 execute`, and `wrangler deploy` as the standard commands for this flow.
+For an existing database, apply additive migrations in order after reviewing
+the target schema. Do not apply migrations to production as part of CI.
 
-## GitHub Actions
+## Player economy migrations
 
-For CI/CD, Cloudflare's official GitHub Actions flow uses the repository secrets
-`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, then runs
-`cloudflare/wrangler-action@v3`.
-
-Do not commit either credential to Git.
-
-After the Worker is deployed, set the GitHub repository variable
-`VITE_API_URL` to its public Worker URL. The Pages workflow already passes that
-variable into the Vite build.
-
-## Player economy migration
-
-The additive migrations `migrations/002_player_economy.sql` and `migrations/003_player_buildings.sql` add JSON columns for inventory stacks, profession progression, crafted artifacts and player-built workshops. Apply it to an existing D1 database before deploying a Worker build that reads/writes these fields:
+The additive migrations `migrations/002_player_economy.sql` and
+`migrations/003_player_buildings.sql` add inventory, professions, artifacts
+and player-built workshops. Apply them to an existing D1 database before
+deploying code that reads/writes those fields:
 
 ```bash
 npx wrangler d1 execute freedom-arena --remote --file=./migrations/002_player_economy.sql
+npx wrangler d1 execute freedom-arena --remote --file=./migrations/003_player_buildings.sql
 ```
 
-For a new database, `schema.sql` already contains these columns. The Supabase equivalents are `supabase/migrations/20261215210000_player_economy.sql` and `supabase/migrations/20261215213000_player_buildings.sql`. Legacy player snapshots are normalized with empty inventory/artifact collections and level-one professions.
+Supabase equivalents remain available for the legacy Supabase persistence
+adapter. They are not a replacement for the Worker/D1 authoritative state.
 
-## Security gate for player API
+## GitHub Actions
 
-The player API now fails closed unless all of the following are configured:
+For CI/CD, Cloudflare's official GitHub Actions flow uses repository secrets
+`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, then runs
+`cloudflare/wrangler-action@v3`. Do not commit credentials to Git.
 
-- A Cloudflare Access self-hosted application protects the Worker hostname/path.
-- The Access application audience tag is configured as `ACCESS_AUD`.
-- `ACCESS_TEAM_DOMAIN` is the Access team domain (for example `team.cloudflareaccess.com`).
-- `APP_ORIGIN` is the exact browser origin allowed by CORS (scheme + host, no path).
-- The Worker receives the `Cf-Access-Jwt-Assertion` header from the Access edge. The JWT is verified against the Access JWKS, issuer, audience and RS256 signature. The verified `sub` is the D1 player key; a client-supplied player ID is never trusted.
+After the Worker is deployed, set repository variable `VITE_API_URL` to its
+public Worker URL. The Pages workflow passes this variable into the Vite build.
 
-Set the non-secret Worker variables in the Cloudflare dashboard or with Wrangler `--var` values. Example (replace every value with the real configuration):
+## Security limitations
 
-```bash
-npx wrangler deploy --var APP_ORIGIN:https://your-game.example --var ACCESS_TEAM_DOMAIN:your-team.cloudflareaccess.com --var ACCESS_AUD:your-access-application-audience
-```
+The current `POST /player` endpoint still accepts a complete client-authored
+snapshot. Authentication binds a save to a verified account, but does not
+prevent that authenticated player from forging inventory, XP, level, position,
+rewards or artifacts. This is not server-authoritative gameplay and is not
+anti-cheat protection.
 
-Do not enable the player API until the Access application is active and a protected request has been verified end-to-end. Requests without a valid assertion return `401`; unexpected browser origins return `403`. Health remains public and exposes no player data.
+Before enabling trading or any real-value economy operation, replace snapshot
+writes with allowlisted server-validated commands, server-side reward/cost
+calculation, idempotency keys, optimistic concurrency and atomic D1 updates.
+The market index remains informational; no trade endpoint is enabled.
 
-**Remaining production blocker:** authentication binds a save to a verified account, but the current POST endpoint still accepts a complete client-authored player snapshot. This is not server-authoritative gameplay and does not prevent inventory/XP/market manipulation by an authenticated client. Before real multiplayer/economy transactions, replace snapshot writes with validated domain commands, server-side reward calculation, idempotency keys, optimistic concurrency and atomic D1 transactions. The market quote remains informational; no real trade endpoint is enabled.
+## Release gates
+
+- Validate Supabase issuer, JWKS endpoint, asymmetric signing algorithm and
+  audience against the actual project.
+- Test anonymous sign-in, session refresh, account linking and logout.
+- Test valid, missing, expired, wrong-issuer and wrong-audience JWTs.
+- Test CORS from the exact game origin and verify D1 identity binding.
+- Exercise all save/load and recovery paths in staging before switching traffic.
+- Keep PRs draft until CI and human review pass. No production deployment or
+  remote migration is implied by these instructions.
