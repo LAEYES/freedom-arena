@@ -8,5 +8,8 @@
   "devDependencies": {
     "@cloudflare/workers-types": "latest",
     "typescript": "latest"
+  },
+  "dependencies": {
+    "jose": "^6.1.0"
   }
 }
