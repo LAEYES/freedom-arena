@@ -19,6 +19,9 @@ CREATE TABLE IF NOT EXISTS players (
   npc_memories TEXT NOT NULL DEFAULT '[]',
   quests TEXT NOT NULL DEFAULT '[]',
   cards TEXT NOT NULL DEFAULT '[]',
+  inventory TEXT NOT NULL DEFAULT '[]',
+  professions TEXT NOT NULL DEFAULT '[]',
+  artifacts TEXT NOT NULL DEFAULT '[]',
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
