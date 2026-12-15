@@ -27,6 +27,9 @@ CREATE TABLE IF NOT EXISTS player_wallets (
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+INSERT OR IGNORE INTO player_wallets (player_id, credits)
+SELECT id, 0 FROM players;
+
 CREATE TABLE IF NOT EXISTS player_inventory (
   player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
   item_id TEXT NOT NULL REFERENCES item_catalog(item_id),
