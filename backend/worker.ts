@@ -11,9 +11,16 @@ export interface Env {
 
 const headers = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
 
-function decodeBase64Url(value: string): Uint8Array {
+function decodeBase64Url(value: string): ArrayBuffer {
   const padded = value.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - value.length % 4) % 4);
-  return Uint8Array.from(atob(padded), (character) => character.charCodeAt(0));
+  const bytes = Uint8Array.from(atob(padded), (character) => character.charCodeAt(0));
+  return bytes.buffer as ArrayBuffer;
+}
+
+function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(bytes.byteLength);
+  copy.set(bytes);
+  return copy.buffer as ArrayBuffer;
 }
 
 async function accessAllowed(request: Request, env: Env): Promise<boolean> {
@@ -47,7 +54,7 @@ async function accessAllowed(request: Request, env: Env): Promise<boolean> {
     );
     return crypto.subtle.verify(
       "RSASSA-PKCS1-v1_5", publicKey, decodeBase64Url(parts[2]),
-      new TextEncoder().encode(`${parts[0]}.${parts[1]}`),
+      toArrayBuffer(new TextEncoder().encode(`${parts[0]}.${parts[1]}`)),
     );
   } catch {
     return false;
