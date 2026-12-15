@@ -1,0 +1,69 @@
+name: Catalog enrichment review request
+
+on:
+  workflow_dispatch:
+    inputs:
+      catalog:
+        description: Catalogue à enrichir
+        required: true
+        type: choice
+        options: [items, biomes, creatures, resources, recipes, equipment]
+      objective:
+        description: Objectif et périmètre de l'enrichissement
+        required: true
+        type: string
+      priority:
+        description: Priorité
+        required: true
+        type: choice
+        default: medium
+        options: [low, medium, high, critical]
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  open-review:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create a reviewed enrichment task
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const catalog = ${{ toJSON(inputs.catalog) }};
+            const objective = ${{ toJSON(inputs.objective) }};
+            const priority = ${{ toJSON(inputs.priority) }};
+            const title = `[CATALOG] Enrichissement ${catalog} — ${objective.slice(0, 70)}`;
+            const body = [
+              '## Demande d’enrichissement catalogue',
+              '',
+              `- Catalogue : ${catalog}`,
+              `- Priorité : ${priority}`,
+              `- Demandeur : @${context.actor}`,
+              '',
+              '## Objectif',
+              objective,
+              '',
+              '## Analyse obligatoire',
+              '- [ ] Vérifier les identifiants stables et les doublons.',
+              '- [ ] Décrire provenance, biome/zone et conditions d’obtention.',
+              '- [ ] Évaluer rareté, fréquence, valeur et inflation économique.',
+              '- [ ] Définir usages, recettes et dépendances de progression.',
+              '- [ ] Compléter descriptions et localisations FR/EN.',
+              '- [ ] Vérifier cohérence avec migrations, API et rendu en jeu.',
+              '- [ ] Ajouter tests et mettre à jour le rapport de catalogue.',
+              '- [ ] Revue humaine avant fusion ; aucun déploiement automatique.',
+              '',
+              '## Livrables attendus',
+              'Proposition JSON versionnée, justification des valeurs, tests automatisés et note de migration si nécessaire.',
+            ].join('\\n');
+            const result = await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title,
+              body
+            });
+            core.summary.addHeading('Demande de revue créée');
+            core.summary.addLink(title, result.data.html_url);
+            await core.summary.write();
