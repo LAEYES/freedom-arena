@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "project": "Freedom Arena",
+  "engine": "Babylon.js",
+  "coordinateSystem": {
+    "logicalGrid": "60x40",
+    "tileCoordinates": "integer",
+    "assetUnits": "meters (normalize on import)"
+  },
+  "assets": [
+    {
+      "id": "world.frontier.command_hub.v1",
+      "name": "Frontier Command Hub",
+      "category": "building",
+      "biome": "frontier",
+      "source": "Meshy",
+      "generation": {
+        "geometryTaskId": "01a27ba9-4713-70f0-b433-976e884f04ae",
+        "textureTaskId": "01a27ba9-d4f2-710c-9c81-006c91026c6e",
+        "geometryModel": "meshy-t3-preview",
+        "topology": "triangle",
+        "targetPolycount": 8000,
+        "textureModel": "meshy-7",
+        "textureResolution": "2k",
+        "pbr": true
+      },
+      "dimensionsMetersApprox": [
+        0.992,
+        0.791,
+        1
+      ],
+      "formats": [
+        "glb",
+        "fbx",
+        "obj",
+        "usdz",
+        "stl",
+        "3mf",
+        "blend"
+      ],
+      "status": "generated_textured_pending_binary_import",
+      "runtime": {
+        "preferredFormat": "glb",
+        "collision": "simple_box_or_compound",
+        "interaction": "poi_or_building_anchor"
+      }
+    },
+    {
+      "id": "resource.eclipse.crystal_node.v1",
+      "name": "Eclipse Crystal Node",
+      "category": "harvestable_resource",
+      "biome": "eclipse-ridge",
+      "resourceId": "crystal_shard",
+      "source": "Meshy",
+      "generation": {
+        "geometryTaskId": "01a27bac-05fa-74ee-b3a7-95b449e35c5b",
+        "textureTaskId": "01a27bac-7b33-7753-b7c6-b4379b934ee5",
+        "geometryModel": "meshy-t3-preview",
+        "topology": "triangle",
+        "targetPolycount": 4500,
+        "textureModel": "meshy-7",
+        "textureResolution": "2k",
+        "pbr": true
+      },
+      "dimensionsMetersApprox": [
+        0.596,
+        1,
+        0.528
+      ],
+      "formats": [
+        "glb",
+        "fbx",
+        "obj",
+        "usdz",
+        "stl",
+        "3mf",
+        "blend"
+      ],
+      "status": "generated_textured_pending_binary_import",
+      "runtime": {
+        "preferredFormat": "glb",
+        "collision": "capsule_or_convex_hull",
+        "interaction": "harvest",
+        "respawnManagedBy": "server"
+      }
+    }
+  ],
+  "integrationGates": [
+    "Download the binary from Meshy and verify its SHA-256.",
+    "Inspect GLB materials, texture embedding, scale, origin and triangle count.",
+    "Run glTF validation and a Babylon.js import smoke test.",
+    "Add asset files under web/public/assets/3d/ without overwriting existing files.",
+    "Use instancing for repeated harvestable nodes; do not make decorative meshes gameplay-authoritative.",
+    "Keep collision and harvest state in the logical world model, not in the rendered mesh."
+  ]
+}

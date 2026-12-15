@@ -6,6 +6,8 @@ import {
   StandardMaterial,
   Vector3,
 } from '@babylonjs/core';
+import { SceneLoader } from '@babylonjs/core/Loading/sceneLoader';
+import '@babylonjs/loaders/glTF';
 import { createBabylonWorld } from './engine/BabylonWorld';
 import {
   getPoiPosition,
@@ -84,6 +86,12 @@ function worldPosition(x: number, y: number) {
   return new Vector3(x - WIDTH / 2 + 0.5, 0, y - HEIGHT / 2 + 0.5);
 }
 
+function factionPalette(faction: 'Aegis' | 'Nomads' | 'Eclipse') {
+  if (faction === 'Aegis') return { primary: new Color3(0.20, 0.34, 0.53), trim: new Color3(0.48, 0.72, 0.96), glow: new Color3(0.12, 0.48, 0.72) };
+  if (faction === 'Nomads') return { primary: new Color3(0.48, 0.31, 0.17), trim: new Color3(0.88, 0.65, 0.30), glow: new Color3(0.55, 0.29, 0.10) };
+  return { primary: new Color3(0.25, 0.20, 0.40), trim: new Color3(0.65, 0.48, 0.92), glow: new Color3(0.35, 0.16, 0.72) };
+}
+
 function seededValue(x: number, y: number, salt: number) {
   const value = Math.sin(x * 127.1 + y * 311.7 + salt * 74.7) * 43758.5453;
   return value - Math.floor(value);
@@ -136,25 +144,42 @@ export function BabylonWorldCanvas(props: Props) {
       }
     }
 
-    // Deterministic biome dressing: visual-only props, never collision or game-state authority.
+    // Deterministic, instanced biome dressing: visual-only props, never collision or game-state authority.
     const foliageMaterial = material(scene, 'biome-foliage', biome.foliage);
     const accentMaterial = material(scene, 'biome-accent', biome.accent);
+    const dustRockMaterial = material(scene, 'dustlands-rock-prop', new Color3(0.43, 0.31, 0.20));
+    const dustScrapMaterial = material(scene, 'dustlands-scrap-prop', new Color3(0.56, 0.43, 0.28));
+    const ironOreMaterial = material(scene, 'dustlands-iron-ore-prop', new Color3(0.38, 0.43, 0.49));
+    const dustRockSource = MeshBuilder.CreatePolyhedron('dustlands-rock-source', { type: 1, size: 0.38 }, scene);
+    dustRockSource.material = dustRockMaterial;
+    dustRockSource.isVisible = false;
+    const dustScrapSource = MeshBuilder.CreateBox('dustlands-scrap-source', { width: 0.48, height: 0.08, depth: 0.18 }, scene);
+    dustScrapSource.material = dustScrapMaterial;
+    dustScrapSource.isVisible = false;
+    const ironOreSource = MeshBuilder.CreatePolyhedron('dustlands-iron-ore-source', { type: 2, size: 0.34 }, scene);
+    ironOreSource.material = ironOreMaterial;
+    ironOreSource.isVisible = false;
+    const crystalSource = MeshBuilder.CreatePolyhedron('eclipse-crystal-source', { type: 1, size: 0.38 }, scene);
+    crystalSource.material = accentMaterial;
+    crystalSource.isVisible = false;
+    const dryShrubSource = MeshBuilder.CreateCylinder('dry-shrub-source', { diameterTop: 0.06, diameterBottom: 0.34, height: 0.55, tessellation: 5 }, scene);
+    dryShrubSource.material = foliageMaterial;
+    dryShrubSource.isVisible = false;
     for (let y = 3; y < HEIGHT - 3; y += 1) {
       for (let x = 3; x < WIDTH - 3; x += 1) {
         const roll = seededValue(x, y, zone.level);
         if (roll < 0.965 || !getTile(x, y).walkable) continue;
         const p = worldPosition(x, y);
         const isCrystal = zone.id === 'eclipse-ridge' && roll > 0.992;
-        const prop = isCrystal
-          ? MeshBuilder.CreatePolyhedron('biome-crystal-' + x + '-' + y, { type: 1, size: 0.42 }, scene)
-          : MeshBuilder.CreateCylinder('biome-prop-' + x + '-' + y, {
-              diameterTop: zone.id === 'dustlands' ? 0.12 : 0.28,
-              diameterBottom: zone.id === 'dustlands' ? 0.38 : 0.12,
-              height: zone.id === 'dustlands' ? 0.75 : 0.48,
-              tessellation: 5,
-            }, scene);
-        prop.position.set(p.x, isCrystal ? 0.36 : 0.24, p.z);
-        prop.material = isCrystal ? accentMaterial : foliageMaterial;
+        const isIronOre = zone.id === 'dustlands' && roll > 0.988;
+        const source = zone.id === 'dustlands'
+          ? (isIronOre ? ironOreSource : roll > 0.982 ? dustScrapSource : dustRockSource)
+          : isCrystal ? crystalSource : dryShrubSource;
+        const prop = source.createInstance('biome-prop-' + x + '-' + y);
+        prop.position.set(p.x, isCrystal || isIronOre ? 0.28 : 0.18, p.z);
+        prop.rotation.y = seededValue(x, y, 19) * Math.PI * 2;
+        const scale = 0.65 + seededValue(x, y, 31) * 0.7;
+        prop.scaling.set(scale, scale * (0.75 + seededValue(x, y, 43) * 0.6), scale);
         prop.isPickable = false;
       }
     }
@@ -194,6 +219,66 @@ export function BabylonWorldCanvas(props: Props) {
       roof.material = accentMaterial;
       roof.isPickable = false;
     });
+
+    // Three faction architecture silhouettes. They are decorative landmarks only.
+    const factionAnchors = [
+      { id: 'Aegis' as const, dx: 2.8, dz: 2.0 },
+      { id: 'Nomads' as const, dx: -2.8, dz: 2.0 },
+      { id: 'Eclipse' as const, dx: 0, dz: -2.8 },
+    ];
+    const factionRoot = getPoiPosition(zone, 0);
+    const factionOrigin = worldPosition(factionRoot.x, factionRoot.y);
+    for (const entry of factionAnchors) {
+      const palette = factionPalette(entry.id);
+      const primary = material(scene, 'faction-' + entry.id.toLowerCase() + '-primary', palette.primary);
+      const trim = material(scene, 'faction-' + entry.id.toLowerCase() + '-trim', palette.trim);
+      const glow = material(scene, 'faction-' + entry.id.toLowerCase() + '-glow', palette.glow);
+      const x = factionOrigin.x + entry.dx;
+      const z = factionOrigin.z + entry.dz;
+      const plinth = MeshBuilder.CreateBox('faction-' + entry.id.toLowerCase() + '-plinth', { width: 1.65, depth: 1.45, height: 0.22 }, scene);
+      plinth.position.set(x, 0.11, z);
+      plinth.material = primary;
+      plinth.isPickable = false;
+      const structure = entry.id === 'Nomads'
+        ? MeshBuilder.CreateCylinder('faction-nomads-caravan-spire', { diameterTop: 0.28, diameterBottom: 0.92, height: 1.65, tessellation: 6 }, scene)
+        : entry.id === 'Eclipse'
+          ? MeshBuilder.CreatePolyhedron('faction-eclipse-obelisk', { type: 1, size: 0.82 }, scene)
+          : MeshBuilder.CreateBox('faction-aegis-bastion', { width: 0.95, depth: 0.82, height: 1.25 }, scene);
+      structure.position.set(x, entry.id === 'Eclipse' ? 0.95 : 0.74, z);
+      structure.material = primary;
+      structure.isPickable = false;
+      const crest = MeshBuilder.CreateTorus('faction-' + entry.id.toLowerCase() + '-crest', { diameter: 0.66, thickness: 0.08, tessellation: 8 }, scene);
+      crest.position.set(x, 1.72, z);
+      crest.material = trim;
+      crest.isPickable = false;
+      const beacon = MeshBuilder.CreateSphere('faction-' + entry.id.toLowerCase() + '-beacon', { diameter: 0.16, segments: 6 }, scene);
+      beacon.position.set(x, 2.12, z);
+      beacon.material = glow;
+      beacon.isPickable = false;
+    }
+
+    // GLB imports are optional at runtime; procedural silhouettes remain the safe fallback.
+    let glbImportsCancelled = false;
+    const loadWorldGlb = async (file: string, anchor: Vector3, scale: number) => {
+      try {
+        const imported = await SceneLoader.ImportMeshAsync('', '/assets/3d/', file, scene);
+        if (glbImportsCancelled || scene.isDisposed) {
+          imported.meshes.forEach(mesh => mesh.dispose());
+          return;
+        }
+        imported.meshes.forEach(mesh => {
+          if (mesh.name === '__root__') {
+            mesh.position.copyFrom(anchor);
+            mesh.scaling.setAll(scale);
+            mesh.isPickable = false;
+          }
+        });
+      } catch {
+        // Keep the procedural fallback; missing assets must not break world boot.
+      }
+    };
+    void loadWorldGlb('buildings/frontier-command-hub.glb', factionOrigin.add(new Vector3(3.2, 0, 2.4)), 1.0);
+    if (zone.id === 'eclipse-ridge') void loadWorldGlb('resources/eclipse-crystal-node.glb', factionOrigin.add(new Vector3(-2.2, 0, -1.4)), 0.7);
 
     const npcs = getZoneNpcs(zone, props.worldThreat, props.worldResources, props.explorationCount);
     const npcMaterials = {
@@ -269,6 +354,7 @@ export function BabylonWorldCanvas(props: Props) {
 
     return () => {
       scene.onPointerObservable.remove(pointerObserver);
+      glbImportsCancelled = true;
       runtime.dispose();
       runtimeRef.current = null;
     };
