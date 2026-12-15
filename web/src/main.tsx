@@ -489,7 +489,7 @@ function App() {
   const [poiAction, setPoiAction] = useState('');
   const [autoMove, setAutoMove] = useState(false);
   const [remotePlayers, setRemotePlayers] = useState<ZonePresence[]>([]);
-  const presenceChannelRef = useRef<import('@supabase/supabase-js').RealtimeChannel | null>(null);
+  const presenceChannelRef = useRef<null>(null);
   const presencePlayerIdRef = useRef<string>('');
   const currentZone = getZone(player.zoneId);
   const environment = getZoneEnvironment(currentZone, player.worldThreat, player.worldResources, player.explorationCount);
@@ -511,6 +511,7 @@ function App() {
     playerRef.current = next;
     setPlayer(next);
     savePlayer(next);
+    void savePlayerApi(next);
   };
   const upsertRemotePlayer = (entry: ZonePresence) => {
     const id = presencePlayerIdRef.current;
