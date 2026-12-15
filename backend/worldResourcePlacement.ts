@@ -2,14 +2,14 @@ import { getServerTerrainTile, isServerTraversable, SERVER_WORLD_SIZE } from './
 
 interface ProvisionEnv { DB: D1Database; }
 
-const NODE_BY_BIOME: Record<string, string> = {
-  highlands: 'node-iron-ore',
-  dunes: 'node-crystal-sand',
-  sunplains: 'node-sunwood',
-  forest: 'node-dusk-herb',
-  marsh: 'node-deep-fiber',
-  storm_coast: 'node-storm-fish',
-  ruins: 'node-ancient-scrap',
+const NODES_BY_BIOME: Record<string, string[]> = {
+  highlands: ['node-iron-ore', 'node-copper-ore'],
+  dunes: ['node-crystal-sand'],
+  sunplains: ['node-sunwood'],
+  forest: ['node-dusk-herb'],
+  marsh: ['node-deep-fiber'],
+  storm_coast: ['node-storm-fish'],
+  ruins: ['node-ancient-scrap'],
 };
 
 function stableHash(value: string): number {
@@ -58,9 +58,10 @@ export async function ensureWorldResourceNodes(env: ProvisionEnv, zoneId: string
   for (let y = 2; y < SERVER_WORLD_SIZE - 2; y += 1) {
     for (let x = 2; x < SERVER_WORLD_SIZE - 2; x += 1) {
       const biome = biomeAt(x, y, zoneSeed);
-      if (!biome || !NODE_BY_BIOME[biome]) continue;
+      if (!biome || !NODES_BY_BIOME[biome]) continue;
       if (stableHash(zoneId + ':' + x + ':' + y + ':resource-v1') % 31 !== 0) continue;
-      const nodeId = NODE_BY_BIOME[biome];
+      const nodeOptions = NODES_BY_BIOME[biome];
+      const nodeId = nodeOptions[stableHash(zoneId + ':' + x + ':' + y + ':node') % nodeOptions.length];
       const instanceId = 'res:' + zoneId + ':' + nodeId + ':' + x + ':' + y;
       statements.push(env.DB.prepare(`INSERT OR IGNORE INTO world_resource_node_instances
         (instance_id,node_id,zone_id,tile_x,tile_y,cycle,available_at)
