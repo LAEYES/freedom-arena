@@ -43,6 +43,12 @@ hero.dispose();   // when the character is removed
 
 The loader owns its frame observer and advances cross-fades with `engine.getDeltaTime()`. The game remains authoritative for movement and combat; animation never changes grid coordinates.
 
+## BabylonWorldCanvas integration
+
+`BabylonWorldCanvas` now attempts to load the hero rig and its four clips from the manifest paths. On successful load it hides the primitive player marker and follows the authoritative world tile coordinates. If any GLB is missing or fails to load, the primitive marker remains active. Scene teardown cancels pending attachment and disposes a loaded runtime.
+
+The hero currently starts in idle. Movement/combat event routing and enemy model instantiation remain separate integration tasks; they must not alter authoritative grid/game state.
+
 ## Binary delivery and remaining gate
 
 The Meshy tasks are verified, but the GLB binaries have not yet been committed to the repository. The manifest declares their target paths. Download each task as GLB and place it at the matching path before enabling the loader. Do not use expiring Meshy preview URLs as production asset URLs.
