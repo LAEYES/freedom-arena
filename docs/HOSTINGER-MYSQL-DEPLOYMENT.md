@@ -1,40 +1,60 @@
 # Hostinger MySQL deployment — active architecture
 
-This document supersedes the older Supabase/Cloudflare D1 player-persistence setup for the active Freedom Arena runtime.
+This document describes the active Freedom Arena persistence target. Supabase is not used by the active runtime; the former Cloudflare D1 setup is legacy.
 
-## Target
-- Static React/Vite client hosted at /public_html/freedom-arena/
-- PHP 8.2+ API at /public_html/freedom-arena/api/
-- MySQL/InnoDB database on Hostinger
-- PDO prepared statements
-- Cloudflare Access reserved for private administration only
+## Target verified on Hostinger
 
-## Provisioning
-Create a dedicated MySQL database and user in Hostinger hPanel. Import database/hostinger-mysql-schema.sql through phpMyAdmin.
+- Public domain: https://freedom-arena.fr
+- Static React/Vite client: /home/u700346517/domains/freedom-arena.fr/public_html/
+- PHP API: /home/u700346517/domains/freedom-arena.fr/public_html/api/
+- MySQL host: srv1582.hstgr.io
+- Database: u700346517_FFA
+- Database user: u700346517_ADMIN
+- PHP 8.3 and PDO MySQL are available on the Hostinger account.
 
-Create api/config.local.php directly on Hostinger. This file is ignored by Git and is not uploaded by the deployment workflow. It must return an array with DB_HOST, DB_NAME, DB_USER, DB_PASSWORD and APP_ORIGIN. APP_ORIGIN must be the exact public game origin, for example https://energieuniverse.com.
+The deployment workflow uploads the web build to /public_html/ and the PHP API to /public_html/api/. It does not deploy to a /freedom-arena/ subdirectory. Do not modify the separate energieuniverse.com site.
 
-Do not send credentials in chat or commit them to the repository.
+## Provisioning — still required
+
+1. In Hostinger hPanel, verify that the dedicated database and user above exist and that the user is assigned to the database with the required privileges.
+2. Import database/hostinger-mysql-schema.sql into u700346517_FFA using phpMyAdmin. The import has not been confirmed.
+3. Create /home/u700346517/domains/freedom-arena.fr/public_html/api/config.local.php directly on Hostinger. This file is ignored by Git and excluded from FTP uploads. Use this exact structure, entering the password privately in Hostinger (never in Git or chat):
+
+```php
+<?php
+return [
+    'DB_HOST' => 'srv1582.hstgr.io',
+    'DB_NAME' => 'u700346517_FFA',
+    'DB_USER' => 'u700346517_ADMIN',
+    'DB_PASSWORD' => 'SET_PRIVATELY_IN_HOSTINGER',
+    'APP_ORIGIN' => 'https://freedom-arena.fr',
+];
+```
+
+The placeholder must be replaced with the actual database password in the Hostinger file editor or SSH. Do not commit this file.
 
 ## Verification
-After deploying the API and configuring the database, request:
-https://energieuniverse.com/freedom-arena/api/health
 
-Expected result: JSON with ok=true and database=connected. If the endpoint returns 503, inspect the Hostinger PHP error log and verify PDO MySQL is enabled and the local config values match hPanel.
+After the schema import and private config are in place, test:
+
+- https://freedom-arena.fr/api/health
+
+Expected response: JSON with ok=true and database=connected. If it returns 503, inspect the Hostinger PHP error log and verify PDO MySQL and the config values. The API upload workflow is intentionally gated until the GitHub Actions repository variable HOSTINGER_API_READY is set to true.
 
 ## Player API
+
 - POST /api/auth/guest creates a server-generated guest identity and bearer token.
 - GET /api/player reads the player state belonging to that token.
 - POST /api/player writes the player state belonging to that token.
 
-The browser does not submit a trusted player ID. The server generates the player identity and stores only a SHA-256 hash of the bearer token.
+Guest tokens expire after 30 days and are stored in browser localStorage. Account registration, recovery and multi-device account linking are not implemented.
 
-Guest tokens currently expire after 30 days. They are stored in browser localStorage and are not yet recoverable on another device. Account registration, recovery and account linking are not implemented. This must be completed before public MMO launch.
+## Security limitations
 
-## Important security limitation
-The player save endpoint currently accepts a complete snapshot authored by the client. A bearer token prevents one browser from selecting another player ID, but it does not prevent the authenticated player from forging inventory, XP, position or rewards. The endpoint is not anti-cheat safe. Real trades and valuable economy operations must remain disabled until server-side commands, idempotency, revisions and atomic MySQL transactions are implemented.
+The current player save endpoint accepts a complete snapshot authored by the client. A bearer token prevents selecting another player ID but does not prevent a player from forging inventory, XP, position or rewards. This is not anti-cheat safe. Real trades and valuable economy operations must remain disabled until server-side commands, idempotency, revisions and atomic MySQL transactions are implemented.
+
+There is no confirmed real-time multiplayer presence transport yet. The current realtime adapter is a no-op.
 
 ## Deployment behavior
-The GitHub workflow builds the web client, lints PHP and uploads the client and API to Hostinger on pushes to main. Pull requests run validation only. The workflow does not create the MySQL database, import SQL, upload config.local.php, or perform a production migration.
 
-The PR remains draft. No deployment, database import or production migration is claimed.
+GitHub Actions builds the client, checks PHP syntax and uploads the client on pushes to main. The API upload is gated by HOSTINGER_API_READY=true. The workflow does not create the database, import SQL, upload config.local.php, or perform a player-data migration. Cloudflare D1/Worker automatic deployment is disabled because it is legacy.
