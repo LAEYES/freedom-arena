@@ -51,10 +51,22 @@ npx wrangler d1 execute freedom-arena --remote --file=./migrations/002_player_ec
 
 For a new database, `schema.sql` already contains these columns. The Supabase equivalents are `supabase/migrations/20261215210000_player_economy.sql` and `supabase/migrations/20261215213000_player_buildings.sql`. Legacy player snapshots are normalized with empty inventory/artifact collections and level-one professions.
 
-## Security
+## Security gate for player API
 
-The current API uses a browser-generated player ID and is suitable for development
-and prototype persistence. It is **not anti-cheat authentication**: a client can
-currently submit arbitrary player state. Before treating the API as production
-multiplayer infrastructure, add authenticated sessions and server-side validation
-of gameplay mutations.
+The player API now fails closed unless all of the following are configured:
+
+- A Cloudflare Access self-hosted application protects the Worker hostname/path.
+- The Access application audience tag is configured as `ACCESS_AUD`.
+- `ACCESS_TEAM_DOMAIN` is the Access team domain (for example `team.cloudflareaccess.com`).
+- `APP_ORIGIN` is the exact browser origin allowed by CORS (scheme + host, no path).
+- The Worker receives the `Cf-Access-Jwt-Assertion` header from the Access edge. The JWT is verified against the Access JWKS, issuer, audience and RS256 signature. The verified `sub` is the D1 player key; a client-supplied player ID is never trusted.
+
+Set the non-secret Worker variables in the Cloudflare dashboard or with Wrangler `--var` values. Example (replace every value with the real configuration):
+
+```bash
+npx wrangler deploy --var APP_ORIGIN:https://your-game.example --var ACCESS_TEAM_DOMAIN:your-team.cloudflareaccess.com --var ACCESS_AUD:your-access-application-audience
+```
+
+Do not enable the player API until the Access application is active and a protected request has been verified end-to-end. Requests without a valid assertion return `401`; unexpected browser origins return `403`. Health remains public and exposes no player data.
+
+**Remaining production blocker:** authentication binds a save to a verified account, but the current POST endpoint still accepts a complete client-authored player snapshot. This is not server-authoritative gameplay and does not prevent inventory/XP/market manipulation by an authenticated client. Before real multiplayer/economy transactions, replace snapshot writes with validated domain commands, server-side reward calculation, idempotency keys, optimistic concurrency and atomic D1 transactions. The market quote remains informational; no real trade endpoint is enabled.
