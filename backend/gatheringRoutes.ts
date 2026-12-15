@@ -21,7 +21,7 @@ type ResourceNodeRow = {
 
 type ClaimRow = {
   idempotency_key: string; instance_id: string; node_id: string; item_id: string;
-  quantity: number; profession_xp: number; created_at: string;
+  player_id: string; quantity: number; profession_xp: number; created_at: string;
 };
 
 const claimPayload = (claim: ClaimRow) => ({
@@ -98,14 +98,11 @@ export async function handleGatheringRequest(
     const idempotencyKey = body.idempotencyKey;
 
     try {
-      const prior = await env.DB.prepare(`SELECT idempotency_key,instance_id,node_id,item_id,
+      const prior = await env.DB.prepare(`SELECT idempotency_key,instance_id,node_id,item_id,player_id,
         quantity,profession_xp,created_at FROM resource_harvest_claims WHERE idempotency_key=?`)
         .bind(idempotencyKey).first<ClaimRow>();
       if (prior) {
-        if (prior.player_id && prior.player_id !== playerId) return json({ error: 'idempotency_key_conflict' }, 409);
-        const owner = await env.DB.prepare('SELECT player_id FROM resource_harvest_claims WHERE idempotency_key=?')
-          .bind(idempotencyKey).first<{ player_id: string }>();
-        if (owner?.player_id !== playerId) return json({ error: 'idempotency_key_conflict' }, 409);
+        if (prior.player_id !== playerId) return json({ error: 'idempotency_key_conflict' }, 409);
         return json({ claim: claimPayload(prior), replayed: true });
       }
 
@@ -184,7 +181,7 @@ export async function handleGatheringRequest(
       if (changes.some(change => change !== 1)) {
         return json({ error: 'resource_unavailable_out_of_range_or_conflict' }, 409);
       }
-      const claim = await env.DB.prepare(`SELECT idempotency_key,instance_id,node_id,item_id,
+      const claim = await env.DB.prepare(`SELECT idempotency_key,instance_id,node_id,item_id,player_id,
         quantity,profession_xp,created_at FROM resource_harvest_claims WHERE idempotency_key=? AND player_id=?`)
         .bind(idempotencyKey, playerId).first<ClaimRow>();
       if (!claim) return json({ error: 'harvest_claim_not_found' }, 500);
