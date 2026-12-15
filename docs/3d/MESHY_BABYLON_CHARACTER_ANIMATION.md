@@ -1,49 +1,55 @@
 # Meshy → Babylon.js character animation integration
 
-## Target engine
+## Verified Meshy tasks
 
-This work targets the existing `feat/babylonjs-engine-foundation` renderer in `LAEYES/freedom-arena`. The branch already declares `@babylonjs/core` and exposes the 3D world through `BabylonWorldCanvas`. It does not add Three.js.
+The connected Meshy account reports all ten tasks below as `SUCCEEDED`; every task offers GLB and FBX. IDs are recorded in `web/public/assets/3d/MESHY_CHARACTER_ASSETS_V2.json`.
+
+| Character | Asset | Task ID |
+|---|---|---|
+| Hero | Rigged character | `01a27bf0-e5e5-77a8-9dfa-dab3a212479a` |
+| Hero | Idle | `01a27bf2-e9d6-70ec-b362-8647e3a531e0` |
+| Hero | Casual Walk | `01a27bf2-d66f-76dc-909f-08f81e62bcce` |
+| Hero | Run 2 | `01a27bf2-dd52-747f-b2e1-db48d0f08763` |
+| Hero | Double Combo Attack | `01a27bf2-e467-757f-b883-2522dc94961c` |
+| Enemy | Rigged character | `01a27bf0-ddf8-7509-b116-965d8cccb8be` |
+| Enemy | Idle | `01a27bf2-cf74-72ee-ab65-ef02855065fd` |
+| Enemy | Slow Orc Walk | `01a27bf2-f36a-7317-b1de-711a5015ebb6` |
+| Enemy | Attack | `01a27bf2-fa64-70e8-a2ef-e3f6c6295e9b` |
+| Enemy | Hit Reaction | `01a27bf3-0211-755d-b9f2-73ec6c7405b6` |
 
 ## Runtime modules
 
-- `web/src/engine/animation/CharacterAnimationController.ts`
-- `web/src/engine/animation/loadRetargetedAnimationGroup.ts`
+- `web/src/engine/animation/CharacterAnimationController.ts`: state machine, cross-fades and one-shot playback.
+- `web/src/engine/animation/loadRetargetedAnimationGroup.ts`: GLB animation loading and strict node-name target matching.
+- `web/src/engine/animation/loadAnimatedCharacter.ts`: character + clip loader, frame-delta observer, and deterministic disposal.
+- `web/public/assets/3d/MESHY_CHARACTER_ASSETS_V2.json`: source task IDs, clip mapping, and local asset path contract.
 
-## Animation mapping
+## Integration
 
-| Character | State | Meshy clip |
-|---|---|---|
-| Hero | idle | Idle |
-| Hero | walk | Casual Walk |
-| Hero | run | Run 2 |
-| Hero | special | Double Combo Attack |
-| Enemy | idle | Idle |
-| Enemy | walk | Slow Orc Walk |
-| Enemy | attack | Attack |
-| Enemy | hit | Hit Reaction |
+```ts
+const hero = await loadAnimatedCharacter(
+  scene,
+  '/assets/3d/meshy-v2/hero/character.glb',
+  {
+    idle: '/assets/3d/meshy-v2/hero/idle.glb',
+    walk: '/assets/3d/meshy-v2/hero/walk.glb',
+    run: '/assets/3d/meshy-v2/hero/run.glb',
+    special: '/assets/3d/meshy-v2/hero/special.glb',
+  },
+);
+hero.play('run'); // call from the authoritative movement state
+hero.dispose();   // when the character is removed
+```
 
-## Runtime lifecycle
+The loader owns its frame observer and advances cross-fades with `engine.getDeltaTime()`. The game remains authoritative for movement and combat; animation never changes grid coordinates.
 
-1. Load the hero/enemy GLB with Babylon `SceneLoader` and obtain its root `TransformNode`.
-2. Call `loadRetargetedAnimationGroup(scene, root, url, groupName)` for each animation-only GLB.
-3. Register the returned `group` on that character's `CharacterAnimationController`.
-4. Call `controller.play('idle')` after registration.
-5. Call `controller.update(engine.getDeltaTime() / 1000)` once per render frame.
-6. Dispatch `walk`, `run`, `attack`, `special`, and `hit` from game movement/combat events.
-7. Dispose the controller when the character is removed.
+## Binary delivery and remaining gate
 
-## Retargeting constraint
+The Meshy tasks are verified, but the GLB binaries have not yet been committed to the repository. The manifest declares their target paths. Download each task as GLB and place it at the matching path before enabling the loader. Do not use expiring Meshy preview URLs as production asset URLs.
 
-The loader performs exact-name mapping from animation GLB nodes to the target character's descendant nodes. It rejects missing targets. It does not infer equivalent bones across different rigs, correct bind-pose differences, or guarantee foot locking. Verify the actual GLBs in a test scene before gameplay use.
+## Validation boundary
 
-## Current binary status
-
-The supplied `meshy-v2-migration.zip` contains migration documentation and a V1-usage scanner only; it contains no GLB/FBX files or task IDs. Prior context did not contain the exact Meshy task IDs. Consequently, this branch contains the runtime and integration contract only; no binary assets are represented as downloaded or validated.
-
-## Required validation
-
-- TypeScript build and unit tests on the branch.
-- Load each of the eight actual GLBs and inspect track target coverage.
-- Verify hero/enemy skeleton hierarchy and bind poses.
-- Verify locomotion transitions, one-shot combat clips, and mixer disposal.
-- Confirm no animation clips move the authoritative 2D/grid gameplay coordinates.
+- Meshy task status and GLB/FBX availability: verified.
+- TypeScript build and automated tests: not executed in this session.
+- Bone hierarchy / bind-pose compatibility: not yet inspected against the downloaded binaries.
+- In-game render and combat-event wiring: not yet validated.
