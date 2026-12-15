@@ -15,3 +15,34 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--fa-cyan);outlin
 .zone-node.active{border-color:var(--fa-cyan);box-shadow:0 0 0 1px rgba(101,228,223,.2),0 0 26px rgba(101,228,223,.14)}
 .quest-progress i{background:linear-gradient(90deg,var(--fa-gold),var(--fa-cyan))}.hud-chip b{color:var(--fa-gold)}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* Mobile command layer — navigation and world-first viewport. */
+html{scroll-padding-top:88px}
+.command-nav{position:sticky;top:8px;z-index:20;display:flex;gap:8px;overflow-x:auto;padding:8px;margin:0 0 16px;border:1px solid rgba(205,174,119,.24);border-radius:14px;background:rgba(8,12,20,.88);backdrop-filter:blur(16px);scrollbar-width:none}
+.command-nav::-webkit-scrollbar{display:none}
+.command-nav a{flex:0 0 auto;min-height:40px;display:inline-flex;align-items:center;justify-content:center;padding:0 14px;border:1px solid rgba(205,174,119,.2);border-radius:10px;color:#e8e0d1;text-decoration:none;font-size:12px;font-weight:700;letter-spacing:.04em}
+.command-nav a:hover,.command-nav a:focus-visible{border-color:var(--fa-cyan);color:#fff;background:rgba(33,67,75,.55);outline:none}
+.world-panel .world-layout{grid-template-columns:minmax(0,1.6fr) minmax(260px,.7fr)}
+.world-panel .world-map{min-height:clamp(320px,48vh,620px)}
+.world-panel .world-babylon-canvas,.world-panel .world-canvas-layer{min-height:clamp(320px,48vh,620px)}
+#combat-panel,#economy-panel,#quests-panel,#collection-panel{scroll-margin-top:90px}
+@media(max-width:760px){
+  .command-nav{top:4px;margin:0 -2px 12px;padding:7px;gap:6px;border-radius:12px}
+  .command-nav a{min-height:42px;padding:0 13px;font-size:11px}
+  .hero{gap:12px}
+  .hero p{margin-bottom:0}
+  .world-panel .world-layout{grid-template-columns:minmax(0,1fr);gap:12px}
+  .world-panel .world-map,.world-panel .world-babylon-canvas,.world-panel .world-canvas-layer{min-height:46vh;min-height:max(340px,46svh);max-height:560px}
+  .world-panel .zone-info{padding:13px}
+  .world-panel .actions button,.signal-actions button{min-height:44px}
+  .panel h2{line-height:1.15}
+  .faction-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .faction-grid article{min-width:0;overflow-wrap:anywhere}
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cards article{padding:12px}
+}
+@media(max-width:390px){
+  .faction-grid,.cards{grid-template-columns:minmax(0,1fr)}
+  .command-nav a{padding:0 11px}
+}
