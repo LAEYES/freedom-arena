@@ -10,24 +10,23 @@ class AssetErrorBoundary extends Component<
   { failed: boolean }
 > {
   state = { failed: false };
-
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-
+  static getDerivedStateFromError() { return { failed: true }; }
   componentDidCatch(error: Error, _info: ErrorInfo) {
     console.error(`[FreedomArena] GLB load failed for ${this.props.asset}`, error);
   }
-
   render() {
-    return this.state.failed
-      ? <FailureState asset={this.props.asset} />
-      : this.props.children;
+    return this.state.failed ? <FailureState asset={this.props.asset} /> : this.props.children;
   }
 }
 
 function Model({ asset }: { asset: UiAssetKey }) {
-  const { scene } = useGLTF(UI_ASSETS[asset]);
+  const path = UI_ASSETS[asset];
+  if (!path) return <FailureState asset={asset} />;
+  return <LoadedModel path={path} />;
+}
+
+function LoadedModel({ path }: { path: string }) {
+  const { scene } = useGLTF(path);
   const clone = useMemo(() => {
     const root = scene.clone(true);
     root.traverse((object) => {
@@ -50,9 +49,10 @@ function LoadingState() {
 }
 
 function FailureState({ asset }: { asset: UiAssetKey }) {
+  const available = UI_ASSETS[asset] !== null;
   return <div className="fa-ui-fallback" role="status" aria-label={UI_ASSET_META[asset].label}>
     <span>{UI_ASSET_META[asset].label}</span>
-    <small>Modèle 3D non disponible — emplacement réservé conservé</small>
+    <small>{available ? "GLB non chargé — vérifier le déploiement des ressources" : "Modèle non fourni dans le lot actuel — emplacement réservé"}</small>
   </div>;
 }
 
@@ -76,7 +76,7 @@ export function UiAssetPanel({
       >
         <ambientLight intensity={1.35} />
         <directionalLight position={[3, 4, 5]} intensity={2.1} />
-        <Suspense fallback={null}>
+        <Suspense fallback={<LoadingState />}>
           <Model asset={asset} />
         </Suspense>
       </Canvas>
@@ -85,9 +85,13 @@ export function UiAssetPanel({
 }
 
 export function FreedomArenaUiShowcase() {
-  const panels: UiAssetKey[] = ["hud", "inventory", "character", "skills", "map", "quests", "market", "guild"];
+  const panels: UiAssetKey[] = ["frame", "hud", "inventory", "character", "skills", "market", "crest", "map", "quests", "guild"];
   return <section className="fa-ui-showcase" aria-label="Interface Freedom Arena">
-    <header><span className="fa-ui-kicker">FREEDOM ARENA / INTERFACE 3D</span><h2>Modules tactiques</h2></header>
+    <header>
+      <span className="fa-ui-kicker">FREEDOM ARENA / INTERFACE 3D</span>
+      <h2>Modules tactiques</h2>
+      <p className="fa-ui-description">6 modèles principaux attendus dans le lot validé ; 4 modules restent réservés aux prochains exports.</p>
+    </header>
     <div className="fa-ui-grid">
       {panels.map((asset) => <article className={`fa-ui-card fa-ui-card--${asset}`} key={asset}>
         <h3>{UI_ASSET_META[asset].label}</h3>
