@@ -18,7 +18,7 @@ type PlayerPayload = {
   lastDiscovery?: string; arenaWins?: number; equippedCardId?: string | null;
   fusionMaterials?: number; worldThreat?: number; worldResources?: number;
   worldTile?: { x: number; y: number }; visitedPoiIds?: string[];
-  factionStates?: unknown[]; npcMemories?: unknown[]; quests?: unknown[]; cards?: unknown[];
+  factionStates?: unknown[]; npcMemories?: unknown[]; quests?: unknown[]; cards?: unknown[]; inventory?: unknown[]; professions?: unknown[]; artifacts?: unknown[];
 };
 
 const finiteNumber = (value: unknown, fallback: number) => {
@@ -46,6 +46,9 @@ const normalize = (p: PlayerPayload) => ({
   npc_memories: JSON.stringify(Array.isArray(p.npcMemories) ? p.npcMemories : []),
   quests: JSON.stringify(Array.isArray(p.quests) ? p.quests : []),
   cards: JSON.stringify(Array.isArray(p.cards) ? p.cards : []),
+  inventory: JSON.stringify(Array.isArray(p.inventory) ? p.inventory : []),
+  professions: JSON.stringify(Array.isArray(p.professions) ? p.professions : []),
+  artifacts: JSON.stringify(Array.isArray(p.artifacts) ? p.artifacts : []),
 });
 
 const parseJson = <T>(value: unknown, fallback: T): T => {
@@ -76,6 +79,9 @@ const fromRow = (row: Record<string, unknown>) => ({
   npcMemories: parseJson(row.npc_memories, []),
   quests: parseJson(row.quests, []),
   cards: parseJson(row.cards, []),
+  inventory: parseJson(row.inventory, []),
+  professions: parseJson(row.professions, []),
+  artifacts: parseJson(row.artifacts, []),
 });
 
 export default {
@@ -109,8 +115,8 @@ export default {
         await env.DB.prepare(`INSERT INTO players (
           id,name,level,xp,faction,victories,zone_id,exploration_count,last_discovery,
           arena_wins,equipped_card_id,fusion_materials,world_threat,world_resources,
-          world_tile,visited_poi_ids,faction_states,npc_memories,quests,cards,updated_at
-        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
+          world_tile,visited_poi_ids,faction_states,npc_memories,quests,cards,inventory,professions,artifacts,updated_at
+        ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP)
         ON CONFLICT(id) DO UPDATE SET
           name=excluded.name,level=excluded.level,xp=excluded.xp,faction=excluded.faction,
           victories=excluded.victories,zone_id=excluded.zone_id,exploration_count=excluded.exploration_count,
@@ -119,10 +125,10 @@ export default {
           world_threat=excluded.world_threat,world_resources=excluded.world_resources,
           world_tile=excluded.world_tile,visited_poi_ids=excluded.visited_poi_ids,
           faction_states=excluded.faction_states,npc_memories=excluded.npc_memories,
-          quests=excluded.quests,cards=excluded.cards,updated_at=CURRENT_TIMESTAMP`).bind(
+          quests=excluded.quests,cards=excluded.cards,inventory=excluded.inventory,professions=excluded.professions,artifacts=excluded.artifacts,updated_at=CURRENT_TIMESTAMP`).bind(
           id,p.name,p.level,p.xp,p.faction,p.victories,p.zone_id,p.exploration_count,
           p.last_discovery,p.arena_wins,p.equipped_card_id,p.fusion_materials,p.world_threat,
-          p.world_resources,p.world_tile,p.visited_poi_ids,p.faction_states,p.npc_memories,p.quests,p.cards
+          p.world_resources,p.world_tile,p.visited_poi_ids,p.faction_states,p.npc_memories,p.quests,p.cards,p.inventory,p.professions,p.artifacts
         ).run();
 
         const row = await env.DB.prepare("SELECT * FROM players WHERE id = ?").bind(id).first();
