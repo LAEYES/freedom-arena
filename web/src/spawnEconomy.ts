@@ -138,7 +138,8 @@ export function executePlayerTrade(
     ok: true,
     buyer: { ...buyer, credits: buyer.credits - charged },
     seller: { ...seller, credits: seller.credits + charged },
-    sellerInventory: compact,\n    buyerInventory: addItems(buyerInventory, [{ itemId: listing.itemId, quantity }]),
+    sellerInventory: compact,
+    buyerInventory: addItems(buyerInventory, [{ itemId: listing.itemId, quantity }]),
     listing: { ...listing, quantity: listing.quantity - quantity },
     charged,
   };
