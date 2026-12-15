@@ -43,13 +43,13 @@ variable into the Vite build.
 
 ## Player economy migration
 
-The additive migration `migrations/002_player_economy.sql` adds JSON columns for inventory stacks, profession progression and crafted artifacts. Apply it to an existing D1 database before deploying a Worker build that reads/writes these fields:
+The additive migrations `migrations/002_player_economy.sql` and `migrations/003_player_buildings.sql` add JSON columns for inventory stacks, profession progression, crafted artifacts and player-built workshops. Apply it to an existing D1 database before deploying a Worker build that reads/writes these fields:
 
 ```bash
 npx wrangler d1 execute freedom-arena --remote --file=./migrations/002_player_economy.sql
 ```
 
-For a new database, `schema.sql` already contains these columns. The Supabase equivalent is `supabase/migrations/20261215210000_player_economy.sql`. Legacy player snapshots are normalized with empty inventory/artifact collections and level-one professions.
+For a new database, `schema.sql` already contains these columns. The Supabase equivalents are `supabase/migrations/20261215210000_player_economy.sql` and `supabase/migrations/20261215213000_player_buildings.sql`. Legacy player snapshots are normalized with empty inventory/artifact collections and level-one professions.
 
 ## Security
 
