@@ -1,7 +1,7 @@
 import { readFile, appendFile } from 'node:fs/promises';
 
 const readJson = async path => JSON.parse(await readFile(path, 'utf8'));
-const [base, raw, processed, professions, recipes, artifacts, migration4, migration5] = await Promise.all([
+const [base, raw, processed, professions, recipes, artifacts, migration4, migration5, migration6] = await Promise.all([
   readJson('catalogs/items.json'),
   readJson('catalogs/raw-materials.json'),
   readJson('catalogs/processed-materials.json'),
@@ -10,6 +10,7 @@ const [base, raw, processed, professions, recipes, artifacts, migration4, migrat
   readJson('catalogs/artifacts.json'),
   readFile('backend/migrations/004_spawn_items_economy.sql', 'utf8'),
   readFile('backend/migrations/005_gathering_professions_artifacts.sql', 'utf8'),
+  readFile('backend/migrations/006_server_authoritative_gathering.sql', 'utf8'),
 ]);
 const errors = [];
 const rarities = new Set(['common','uncommon','rare','epic','legendary']);
@@ -56,6 +57,12 @@ for (const id of ids) if (!seedIds.includes(id)) errors.push('item JSON absent d
 if (new Set(seedIds).size !== seedIds.length) errors.push('identifiants dupliqués entre seeds SQL');
 const expectedTables = ['profession_catalog','player_professions','gatherable_resource_nodes','crafting_recipe_catalog','artifact_catalog'];
 for (const table of expectedTables) if (!migration5.includes('CREATE TABLE IF NOT EXISTS '+table)) errors.push('table SQL manquante: '+table);
+for (const table of ['world_resource_node_instances','resource_harvest_claims']) {
+  if (!migration6.includes('CREATE TABLE IF NOT EXISTS '+table)) errors.push('table SQL récolte manquante: '+table);
+}
+for (const invariant of ['UNIQUE(instance_id,node_cycle)','idempotency_key TEXT PRIMARY KEY','last_claim_key TEXT','tile_x BETWEEN 0 AND 63','tile_y BETWEEN 0 AND 63']) {
+  if (!migration6.includes(invariant)) errors.push('contrainte récolte manquante: '+invariant);
+}
 const summary = [
   '# Freedom Arena — validation des catalogues de progression','',
   '- Items définis: '+ids.size,
