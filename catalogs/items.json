@@ -1,0 +1,13 @@
+{
+  "catalogId": "freedom-arena.items",
+  "version": 1,
+  "locale": "fr-FR",
+  "currency": "credits",
+  "items": [
+    {"itemId":"scrap-metal","displayName":"Métal récupéré","description":"Fragments métalliques récupérés dans les zones abandonnées.","rarity":"common","category":"material","baseValue":4,"stackLimit":999,"tradeable":true},
+    {"itemId":"fiber-reed","displayName":"Fibre des dunes","description":"Fibre végétale résistante utilisée dans les composants artisanaux.","rarity":"common","category":"material","baseValue":3,"stackLimit":999,"tradeable":true},
+    {"itemId":"eclipse-shard","displayName":"Éclat d’éclipse","description":"Fragment énergétique rare issu des anomalies du monde.","rarity":"rare","category":"material","baseValue":28,"stackLimit":99,"tradeable":true},
+    {"itemId":"field-medkit","displayName":"Kit médical","description":"Consommable de terrain destiné aux premiers soins.","rarity":"uncommon","category":"consumable","baseValue":18,"stackLimit":20,"tradeable":true},
+    {"itemId":"relic-core","displayName":"Noyau relique","description":"Noyau ancien de grande valeur, utilisé dans les fabrications avancées.","rarity":"epic","category":"material","baseValue":120,"stackLimit":20,"tradeable":true}
+  ]
+}

@@ -1,0 +1,45 @@
+name: Catalog quality gate
+
+on:
+  pull_request:
+    paths:
+      - "catalogs/**"
+      - "scripts/validate-catalogs.mjs"
+      - "backend/migrations/004_spawn_items_economy.sql"
+      - ".github/workflows/catalog-quality.yml"
+  push:
+    branches: [main]
+    paths:
+      - "catalogs/**"
+      - "scripts/validate-catalogs.mjs"
+      - "backend/migrations/004_spawn_items_economy.sql"
+  schedule:
+    - cron: "17 8 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catalog-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-catalogs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate item catalogue and SQL seed parity
+        run: node scripts/validate-catalogs.mjs
+      - name: Publish audit metadata
+        if: always()
+        run: |
+          {
+            echo "## Catalogue quality gate"
+            echo "- Commit: \`${GITHUB_SHA}\`"
+            echo "- Trigger: \`${GITHUB_EVENT_NAME}\`"
+            echo "- Scope: JSON structure, unique IDs, bounded values, SQL seed parity"
+          } >> "$GITHUB_STEP_SUMMARY"
