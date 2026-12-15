@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyNpcInteraction, applyPoiReward, buildWorkshop, craftArtifact, createStarterPlayer, fuseCards, getCardFusionCost, getNextRarity, isValidPlayerState, normalizePlayer, upgradeCard, type Card } from './game';
+import { applyNpcInteraction, applyPoiReward, buildWorkshop, craftArtifact, createStarterPlayer, getMarketQuote, fuseCards, getCardFusionCost, getNextRarity, isValidPlayerState, normalizePlayer, upgradeCard, type Card } from './game';
 import { generateWorldEvent, getWorldEventPhase, getWorldEventPoint, getWorldEventProgress, zones } from './world';
 
 describe('RPGQG core', () => {
@@ -47,6 +47,15 @@ describe('RPGQG core', () => {
     expect(crafted.artifacts[0]).toMatchObject({ name: 'Relique de fer', rarity: 'Rare', power: 10 });
     expect(crafted.inventory).toHaveLength(0);
     expect(crafted.professions.find(p => p.profession === 'crafting')?.xp).toBe(25);
+  });
+
+  it('quotes deterministic market prices from local supply and player stock', () => {
+    const outpost = getMarketQuote(base, 'wood');
+    const dustlands = getMarketQuote({ ...base, zoneId: 'dustlands' }, 'wood');
+    expect(outpost.buyPrice).toBeGreaterThanOrEqual(1);
+    expect(outpost.sellPrice).toBeLessThan(outpost.buyPrice);
+    expect(dustlands.scarcity).toBeGreaterThan(outpost.scarcity);
+    expect(getMarketQuote(base, 'wood')).toEqual(outpost);
   });
 
   it('builds one workshop per zone and charges its material cost', () => {
