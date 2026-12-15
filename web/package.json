@@ -20,7 +20,6 @@
     "typescript": "latest",
     "react": "latest",
     "react-dom": "latest",
-    "@supabase/supabase-js": "latest",
     "@babylonjs/core": "latest"
   },
   "devDependencies": {
