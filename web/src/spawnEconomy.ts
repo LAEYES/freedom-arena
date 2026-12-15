@@ -20,7 +20,7 @@ export type InventoryStack = { itemId: string; quantity: number };
 export type Wallet = { playerId: string; credits: number };
 export type Listing = { id: string; sellerId: string; itemId: string; quantity: number; unitPrice: number; createdAt: number };
 export type TradeResult =
-  | { ok: true; buyer: Wallet; seller: Wallet; inventory: InventoryStack[]; listing: Listing; charged: number }
+  | { ok: true; buyer: Wallet; seller: Wallet; buyerInventory: InventoryStack[]; sellerInventory: InventoryStack[]; listing: Listing; charged: number }
   | { ok: false; reason: 'invalid_listing' | 'self_trade' | 'insufficient_funds' | 'insufficient_stock' | 'invalid_inventory' };
 
 export const ITEM_CATALOG: readonly ItemDefinition[] = [
@@ -112,7 +112,7 @@ export function quoteMarketPrice(itemId: string, supply: number, demand: number)
 
 /** Pure transaction calculation. Persist wallet, inventory, listing and transaction ID atomically. */
 export function executePlayerTrade(
-  buyer: Wallet, seller: Wallet, inventory: InventoryStack[], listing: Listing, quantity: number,
+  buyer: Wallet, seller: Wallet, sellerInventory: InventoryStack[], buyerInventory: InventoryStack[], listing: Listing, quantity: number,
 ): TradeResult {
   if (!listing.id || !listing.sellerId || !listing.itemId || !Number.isInteger(listing.quantity) ||
       listing.quantity <= 0 || !Number.isInteger(listing.unitPrice) || listing.unitPrice < 1 ||
@@ -120,12 +120,12 @@ export function executePlayerTrade(
   if (buyer.playerId === seller.playerId || listing.sellerId !== seller.playerId) return { ok: false, reason: 'self_trade' };
   if (listing.quantity < quantity) return { ok: false, reason: 'insufficient_stock' };
   const definition = ITEM_CATALOG.find(item => item.id === listing.itemId);
-  if (!definition || inventory.some(stack => !Number.isInteger(stack.quantity) || stack.quantity < 0)) {
+  if (!definition || [...sellerInventory, ...buyerInventory].some(stack => !Number.isInteger(stack.quantity) || stack.quantity < 0 || !ITEM_CATALOG.some(item => item.id === stack.itemId))) {
     return { ok: false, reason: 'invalid_inventory' };
   }
   const charged = listing.unitPrice * quantity;
   if (!Number.isSafeInteger(charged) || buyer.credits < charged) return { ok: false, reason: 'insufficient_funds' };
-  const remainingInventory = inventory.map(stack => ({ ...stack }));
+  const remainingInventory = sellerInventory.map(stack => ({ ...stack }));
   let left = quantity;
   for (const stack of remainingInventory.filter(entry => entry.itemId === listing.itemId)) {
     const moved = Math.min(stack.quantity, left);
@@ -138,7 +138,7 @@ export function executePlayerTrade(
     ok: true,
     buyer: { ...buyer, credits: buyer.credits - charged },
     seller: { ...seller, credits: seller.credits + charged },
-    inventory: addItems(compact, [{ itemId: listing.itemId, quantity }]),
+    sellerInventory: compact,\n    buyerInventory: addItems(buyerInventory, [{ itemId: listing.itemId, quantity }]),
     listing: { ...listing, quantity: listing.quantity - quantity },
     charged,
   };
