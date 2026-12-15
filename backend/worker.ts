@@ -3,8 +3,8 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 export interface Env {
   DB: D1Database;
   APP_ORIGIN: string;
-  ACCESS_TEAM_DOMAIN: string;
-  ACCESS_AUD: string;
+  SUPABASE_URL: string;
+  SUPABASE_JWT_AUD: string;
 }
 
 type PlayerPayload = {
@@ -27,7 +27,7 @@ const json = (body: unknown, status = 200, origin?: string) =>
       ...(origin ? {
         "access-control-allow-origin": origin,
         "access-control-allow-methods": "GET,POST,OPTIONS",
-        "access-control-allow-headers": "content-type",
+        "access-control-allow-headers": "content-type,authorization",
         "vary": "Origin",
       } : {}),
     },
@@ -84,22 +84,30 @@ const fromRow = (row: Record<string, unknown>) => ({
   artifacts: parseJson(row.artifacts, []), buildings: parseJson(row.buildings, []),
 });
 
-let jwks: ReturnType<typeof createRemoteJWKSet> | undefined;
-const getJwks = (domain: string) => {
-  const normalized = domain.replace("https://", "").replace("http://", "").replace(/\/$/, "");
-  if (!jwks) jwks = createRemoteJWKSet(new URL(`https://${normalized}/cdn-cgi/access/certs`));
-  return jwks;
-};
+const jwksByUrl = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
+
+function getSupabaseJwks(supabaseUrl: string) {
+  const base = supabaseUrl.replace(/\\/$/, "");
+  const issuer = `${base}/auth/v1`;
+  const jwksUrl = `${issuer}/.well-known/jwks.json`;
+  let jwks = jwksByUrl.get(jwksUrl);
+  if (!jwks) {
+    jwks = createRemoteJWKSet(new URL(jwksUrl));
+    jwksByUrl.set(jwksUrl, jwks);
+  }
+  return { issuer, jwks };
+}
 
 async function authenticatedSubject(request: Request, env: Env): Promise<string | null> {
-  const assertion = request.headers.get("cf-access-jwt-assertion");
-  if (!assertion || !env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD) return null;
+  const authorization = request.headers.get("authorization");
+  const match = authorization?.match(/^Bearer\\s+(.+)$/i);
+  if (!match || !env.SUPABASE_URL || !env.SUPABASE_JWT_AUD) return null;
   try {
-    const domain = env.ACCESS_TEAM_DOMAIN.replace("https://", "").replace("http://", "").replace(/\/$/, "");
-    const { payload } = await jwtVerify(assertion, getJwks(domain), {
-      issuer: `https://${domain}`,
-      audience: env.ACCESS_AUD,
-      algorithms: ["RS256"],
+    const { issuer, jwks } = getSupabaseJwks(env.SUPABASE_URL);
+    const { payload } = await jwtVerify(match[1], jwks, {
+      issuer,
+      audience: env.SUPABASE_JWT_AUD,
+      algorithms: ["ES256", "RS256"],
     });
     return typeof payload.sub === "string" && payload.sub.length <= 256 ? payload.sub : null;
   } catch {
@@ -121,7 +129,7 @@ export default {
         headers: {
           "access-control-allow-origin": allowedOrigin,
           "access-control-allow-methods": "GET,POST,OPTIONS",
-          "access-control-allow-headers": "content-type",
+          "access-control-allow-headers": "content-type,authorization",
           "vary": "Origin",
         },
       });
