@@ -67,3 +67,17 @@ La couche graphique adopte un vocabulaire de bande dessinée d'action occidental
 - Environnements : volumes 3D stylisés avec contours visuels maîtrisés, matériaux simplifiés et éclairage en grandes masses.
 
 La direction est originale et ne reproduit ni personnage, ni logo, ni signature graphique d'une franchise existante. Les textures et trames doivent rester légères pour préserver les performances mobiles et la lisibilité des informations.
+
+
+## Orientation retenue — Fantasy asiatique xianxia
+
+La direction retenue est une fantasy asiatique originale, rendue dans un langage manga occidental :
+- Architecture : pagodes monumentales, temples suspendus, ponts de pierre, jardins de montagne, cités impériales et sanctuaires célestes.
+- Paysages : montagnes noyées dans les nuages, forêts de bambous, vallées sacrées, lacs de jade et régions spirituelles.
+- Créatures : dragons célestes, esprits-renards, gardiens de pierre, démons anciens et créatures élémentaires.
+- Personnages : silhouettes martiales, vêtements en couches, manteaux et armures lamellaires stylisés, armes rituelles et accessoires de clan.
+- Magie : qi, sceaux, talismans, cercles d'énergie, calligraphie lumineuse et reliques.
+- Palette : jade et vert céladon, rouge vermillon, or impérial, ivoire soyeux, bleu nuit et charbon.
+- Rendu : encrage franc, cel-shading, ombres graphiques, trames légères et compositions dynamiques de bande dessinée.
+
+Les références culturelles sont traitées comme une inspiration générale et recomposées dans un univers original. Aucun symbole religieux ou historique sensible n'est utilisé comme simple décoration. Cette orientation ne modifie ni les règles de jeu, ni les coordonnées, ni les données persistées.
