@@ -16,16 +16,7 @@ const isId = (value: unknown): value is string =>
 const isPositiveInt = (value: unknown, max: number): value is number =>
   Number.isSafeInteger(value) && Number(value) > 0 && Number(value) <= max;
 
-type ListingRow = {
-  listing_id: string; seller_id: string; item_id: string;
-  quantity_initial: number; quantity_remaining: number;
-  unit_price: number; status: string; created_at: string;
-};
-
-/**
- * Authenticated read/listing boundary. The caller must pass the identity
- * produced by verifySupabaseBearer; player IDs are never accepted as authority.
- */
+/** The caller must pass the identity produced by verifySupabaseBearer. */
 export async function handleEconomyRequest(
   request: Request,
   env: EconomyEnv,
@@ -94,8 +85,8 @@ export async function handleEconomyRequest(
           .bind(body.quantity, playerId, body.itemId, body.quantity),
         env.DB.prepare(`INSERT INTO player_market_listings
           (listing_id,seller_id,item_id,quantity_initial,quantity_remaining,unit_price,status)
-          SELECT ?,?,?,?, ?,?,'open' WHERE changes()=1`)
-          .bind(body.listingId, playerId, body.itemId, body.quantity, body.quantity),
+          SELECT ?,?,?,?,?,?,'open' WHERE changes()=1`)
+          .bind(body.listingId, playerId, body.itemId, body.quantity, body.quantity, body.unitPrice),
       ]);
       if (Number(results[0]?.meta?.changes ?? 0) !== 1
         || Number(results[1]?.meta?.changes ?? 0) !== 1) {
