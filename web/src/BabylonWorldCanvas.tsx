@@ -5,7 +5,6 @@ import {
   PointerEventTypes,
   StandardMaterial,
   Vector3,
-  type AbstractMesh,
 } from '@babylonjs/core';
 import { SceneLoader } from '@babylonjs/core/Loading/sceneLoader';
 import '@babylonjs/loaders/glTF';
@@ -166,7 +165,6 @@ export function BabylonWorldCanvas(props: Props) {
     const dryShrubSource = MeshBuilder.CreateCylinder('dry-shrub-source', { diameterTop: 0.06, diameterBottom: 0.34, height: 0.55, tessellation: 5 }, scene);
     dryShrubSource.material = foliageMaterial;
     dryShrubSource.isVisible = false;
-    const propInstances: AbstractMesh[] = [];
     for (let y = 3; y < HEIGHT - 3; y += 1) {
       for (let x = 3; x < WIDTH - 3; x += 1) {
         const roll = seededValue(x, y, zone.level);
@@ -183,7 +181,6 @@ export function BabylonWorldCanvas(props: Props) {
         const scale = 0.65 + seededValue(x, y, 31) * 0.7;
         prop.scaling.set(scale, scale * (0.75 + seededValue(x, y, 43) * 0.6), scale);
         prop.isPickable = false;
-        propInstances.push(prop);
       }
     }
 
