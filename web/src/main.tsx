@@ -1,5 +1,4 @@
 import { StrictMode, useEffect, useRef, useState } from 'react';
-import { loadOrCreatePlayerRemote, syncPlayerRemote } from './lib/supabase';
 import { loadPlayerApi, savePlayerApi } from './lib/api';
 import { joinZonePresence, updateZonePresence, type ZonePresence } from './lib/realtime';
 import { createRoot } from 'react-dom/client';
@@ -506,7 +505,7 @@ function App() {
   const nearestNpc = zoneNpcs.reduce((nearest,npc)=>{const distance=Math.abs(npc.x-worldTile.x)+Math.abs(npc.y-worldTile.y);return distance<nearest.distance?{npc,distance}:nearest;},{npc:zoneNpcs[0],distance:Number.POSITIVE_INFINITY});
   const playerRef = useRef(player);
   useEffect(() => { playerRef.current = player; }, [player]);
-  const update = (next: typeof player) => { setPlayer(next); playerRef.current = next; savePlayer(next); void savePlayerApi(next); void syncPlayerRemote(next); };
+  const update = (next: typeof player) => { setPlayer(next); playerRef.current = next; savePlayer(next); void savePlayerApi(next); };
   const persistMovement = (tile: typeof worldTile) => {
     const next = { ...playerRef.current, worldTile: tile };
     playerRef.current = next;
@@ -620,15 +619,6 @@ function App() {
         savePlayer(api.player);
         setPlayer(api.player);
         setWorldTile(api.player.worldTile);
-        return;
-      }
-      const remote = await loadOrCreatePlayerRemote(player);
-      if (cancelled) return;
-      if (remote.player) {
-        savePlayer(remote.player);
-        setPlayer(remote.player);
-        setWorldTile(remote.player.worldTile);
-        void savePlayerApi(remote.player);
         return;
       }
       void savePlayerApi(player);
