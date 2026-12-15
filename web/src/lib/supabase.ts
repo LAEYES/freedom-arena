@@ -43,6 +43,11 @@ function fromRemoteRow(row: PlayerRow): PlayerState {
   };
 }
 
+export async function getPlayerAccessToken(): Promise<string | null> {
+  const session = await ensureSession();
+  return session?.access_token ?? null;
+}
+
 async function ensureSession() {
   if (!supabase) return null;
   const current = await supabase.auth.getSession();
