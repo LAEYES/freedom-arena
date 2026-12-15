@@ -35,7 +35,7 @@ describe('items and player economy', () => {
   it('executes a valid trade without minting credits', () => {
     const result = executePlayerTrade(
       { playerId: 'buyer', credits: 100 }, { playerId: 'seller', credits: 10 },
-      [{ itemId: 'field-medkit', quantity: 3 }],
+      [{ itemId: 'field-medkit', quantity: 3 }], [],
       { id: 'listing-1', sellerId: 'seller', itemId: 'field-medkit', quantity: 3, unitPrice: 12, createdAt: 1 }, 2,
     );
     expect(result.ok).toBe(true);
@@ -43,7 +43,8 @@ describe('items and player economy', () => {
       expect(result.buyer.credits).toBe(76);
       expect(result.seller.credits).toBe(34);
       expect(result.listing.quantity).toBe(1);
-      expect(result.sellerInventory).toEqual([{ itemId: 'field-medkit', quantity: 1 }]);\n      expect(result.buyerInventory).toEqual([{ itemId: 'field-medkit', quantity: 2 }]);
+      expect(result.sellerInventory).toEqual([{ itemId: 'field-medkit', quantity: 1 }]);
+      expect(result.buyerInventory).toEqual([{ itemId: 'field-medkit', quantity: 2 }]);
     }
   });
   it('rejects self-trade, overspending and inventory duplication', () => {
