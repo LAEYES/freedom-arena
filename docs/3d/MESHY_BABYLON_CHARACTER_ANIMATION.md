@@ -50,6 +50,6 @@ The Meshy tasks are verified, but the GLB binaries have not yet been committed t
 ## Validation boundary
 
 - Meshy task status and GLB/FBX availability: verified.
-- TypeScript build and automated tests: not executed in this session.
+- TypeScript build and automated tests: passed in GitHub Actions run #1001 (install, Vitest, and Vite/TypeScript build).
 - Bone hierarchy / bind-pose compatibility: not yet inspected against the downloaded binaries.
 - In-game render and combat-event wiring: not yet validated.
