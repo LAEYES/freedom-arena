@@ -1,0 +1,71 @@
+{
+  "schema": "freedom-arena.asset-registry.v1",
+  "style": "Eastern Xianxia fantasy rendered in western graphic-novel cel shading",
+  "created_at": "2026-12-15",
+  "pipeline": "Meshy v2",
+  "assets": [
+    {
+      "key": "ui_modular_shrine_kit",
+      "category": "UI",
+      "reference_task": "01a27bee-0ce0-77ee-9aed-59d42ae55ec1",
+      "model_task": "01a27bef-1ea6-756d-9fbf-92efc29cbabd",
+      "status": "SUCCEEDED",
+      "geometry": "meshy-t3-preview",
+      "topology": "triangle",
+      "target_faces": 12000,
+      "texture": "meshy-n1"
+    },
+    {
+      "key": "hero_jade_sword_cultivator",
+      "category": "HERO",
+      "reference_task": "01a27bee-1848-768d-ac17-19ac58be828f",
+      "model_task": "01a27bef-27c3-7293-b6b9-99272dd8ac3b",
+      "rig_check_task": "01a27bf0-a637-726b-add6-00bd635959f5",
+      "rigged_task": "01a27bf0-ddf8-7509-b116-965d8cccb8be",
+      "status": "SUCCEEDED",
+      "geometry": "meshy-t2.5",
+      "target_faces": 18000,
+      "pose": "T-pose",
+      "skeleton": "Mixamo",
+      "animation_type": "biped",
+      "texture": "meshy-n1"
+    },
+    {
+      "key": "enemy_corrupted_temple_sentinel",
+      "category": "ENEMY",
+      "reference_task": "01a27bee-2623-75bb-9ef5-3c1be7c33003",
+      "model_task": "01a27bef-35db-721a-b4d2-ce73b7e42077",
+      "rig_check_task": "01a27bf0-abab-760d-b9a0-0af5a41fa2ca",
+      "rigged_task": "01a27bf0-e5e5-77a8-9dfa-dab3a212479a",
+      "status": "SUCCEEDED",
+      "geometry": "meshy-t2.5",
+      "target_faces": 18000,
+      "pose": "T-pose",
+      "skeleton": "Mixamo",
+      "animation_type": "biped",
+      "texture": "meshy-n1"
+    },
+    {
+      "key": "poi_mountain_sanctuary_gate",
+      "category": "POI",
+      "reference_task": "01a27bee-30da-709f-9959-3d8e3aa95365",
+      "model_task": "01a27bef-43ed-72ee-9870-30ecf5ceac91",
+      "status": "SUCCEEDED",
+      "geometry": "meshy-t3-preview",
+      "topology": "triangle",
+      "target_faces": 12000,
+      "texture": "meshy-n1"
+    },
+    {
+      "key": "artifact_jade_dragon_seal",
+      "category": "ARTEFACT_CARD",
+      "reference_task": "01a27bee-3e50-744b-9c98-3d41414fb7b7",
+      "model_task": "01a27bef-4e38-751d-abde-e15796c63894",
+      "status": "SUCCEEDED",
+      "geometry": "meshy-t3-preview",
+      "topology": "triangle",
+      "target_faces": 12000,
+      "texture": "meshy-n1"
+    }
+  ]
+}
