@@ -1,9 +1,11 @@
 Options -Indexes
 RewriteEngine On
+
+# Never expose application configuration or SQL files.
+<FilesMatch "^(config(\.local)?\.php|\.env(\..*)?|.*\.sql)$">
+  Require all denied
+</FilesMatch>
+
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^ index.php [QSA,L]
-
-<FilesMatch "^(config\.php|\.env|.*\.sql)$">
-  Require all denied
-</FilesMatch>
