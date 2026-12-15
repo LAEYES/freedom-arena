@@ -1,8 +1,40 @@
 import type { PlayerState } from '../game';
-import { getPlayerAccessToken } from './supabase';
 
 const API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '')
-  || 'https://freedom-arena-api.aymericlecloitrematernat.workers.dev';
+  || new URL('./api', window.location.href).toString().replace(/\/$/, '');
+
+const SESSION_KEY = 'freedomarena:hostinger:session';
+
+type PlayerSession = { playerId: string; accessToken: string };
+
+function readSession(): PlayerSession | null {
+  try {
+    const value = window.localStorage.getItem(SESSION_KEY);
+    if (!value) return null;
+    const parsed = JSON.parse(value) as Partial<PlayerSession>;
+    return typeof parsed.playerId === 'string' && typeof parsed.accessToken === 'string'
+      ? { playerId: parsed.playerId, accessToken: parsed.accessToken }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+async function ensureSession(forceNew = false): Promise<PlayerSession> {
+  const existing = forceNew ? null : readSession();
+  if (existing) return existing;
+  const response = await fetch(`${API_URL}/auth/guest`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: '{}',
+    cache: 'no-store',
+  });
+  if (!response.ok) throw new Error(`Hostinger guest authentication failed: ${response.status}`);
+  const session = await response.json() as PlayerSession;
+  if (!session.playerId || !session.accessToken) throw new Error('Invalid Hostinger session response');
+  window.localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+  return session;
+}
 
 function normalizeApiPlayer(player: PlayerState): PlayerState {
   return {
@@ -19,41 +51,47 @@ function normalizeApiPlayer(player: PlayerState): PlayerState {
   };
 }
 
-async function playerHeaders(extra?: HeadersInit): Promise<Headers> {
-  const token = await getPlayerAccessToken();
-  if (!token) throw new Error('Supabase player session unavailable');
-  const headers = new Headers(extra);
-  headers.set('authorization', `Bearer ${token}`);
-  headers.set('accept', 'application/json');
-  return headers;
+async function playerRequest(path: string, init: RequestInit = {}) {
+  let session = await ensureSession();
+  const send = (current: PlayerSession) => fetch(`${API_URL}${path}`, {
+    ...init,
+    headers: {
+      ...(init.headers ?? {}),
+      authorization: `Bearer ${current.accessToken}`,
+      accept: 'application/json',
+    },
+    cache: 'no-store',
+  });
+  let response = await send(session);
+  if (response.status === 401) {
+    session = await ensureSession(true);
+    response = await send(session);
+  }
+  return response;
 }
 
 export async function loadPlayerApi(): Promise<{ player: PlayerState | null; error: Error | null }> {
   try {
-    const response = await fetch(`${API_URL}/player`, {
-      headers: await playerHeaders(),
-      cache: 'no-store',
-    });
-    if (!response.ok) throw new Error(`Player API GET failed: ${response.status}`);
+    const response = await playerRequest('/player');
+    if (!response.ok) throw new Error(`Hostinger Player API GET failed: ${response.status}`);
     const body = await response.json() as { player?: PlayerState | null };
     return { player: body.player ? normalizeApiPlayer(body.player) : null, error: null };
   } catch (error) {
-    return { player: null, error: error instanceof Error ? error : new Error('Player API unavailable') };
+    return { player: null, error: error instanceof Error ? error : new Error('Hostinger API unavailable') };
   }
 }
 
 export async function savePlayerApi(player: PlayerState): Promise<{ player: PlayerState | null; error: Error | null }> {
   try {
-    const response = await fetch(`${API_URL}/player`, {
+    const response = await playerRequest('/player', {
       method: 'POST',
-      headers: await playerHeaders({ 'content-type': 'application/json' }),
+      headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ player }),
-      cache: 'no-store',
     });
-    if (!response.ok) throw new Error(`Player API POST failed: ${response.status}`);
+    if (!response.ok) throw new Error(`Hostinger Player API POST failed: ${response.status}`);
     const body = await response.json() as { player?: PlayerState | null };
     return { player: body.player ? normalizeApiPlayer(body.player) : null, error: null };
   } catch (error) {
-    return { player: null, error: error instanceof Error ? error : new Error('Player API unavailable') };
+    return { player: null, error: error instanceof Error ? error : new Error('Hostinger API unavailable') };
   }
 }
