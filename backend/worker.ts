@@ -2,6 +2,7 @@ import { isServerTraversable, validateServerMove } from './worldRules';
 import { verifySupabaseBearer, type AuthEnv } from './auth';
 import { handleEconomyRequest } from './economyRoutes';
 import { handleGatheringRequest } from './gatheringRoutes';
+import { handleCraftingRequest } from './craftingRoutes';
 
 export interface Env extends AuthEnv {
   DB: D1Database;
@@ -162,6 +163,9 @@ export default {
 
     const gatheringResponse = await handleGatheringRequest(request, env, identity);
     if (gatheringResponse) return gatheringResponse;
+
+    const craftingResponse = await handleCraftingRequest(request, env, identity);
+    if (craftingResponse) return craftingResponse;
 
     const worldRoute = url.pathname.match(/^\/world\/([a-z0-9-]{1,48})\/(snapshot|join|move|heartbeat|state)$/);
     if (worldRoute) {
