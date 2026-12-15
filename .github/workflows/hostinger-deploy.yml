@@ -1,4 +1,4 @@
-# Hostinger deploy for energieuniverse.com/freedom-arena
+# Hostinger deploy for freedom-arena.fr (domain root)
 name: Hostinger Deploy
 
 on:
@@ -6,10 +6,14 @@ on:
     branches: [main]
     paths:
       - "web/**"
+      - "api/**"
+      - "database/**"
       - ".github/workflows/hostinger-deploy.yml"
   pull_request:
     paths:
       - "web/**"
+      - "api/**"
+      - "database/**"
       - ".github/workflows/hostinger-deploy.yml"
   workflow_dispatch:
 
@@ -29,6 +33,13 @@ jobs:
           node-version: 22
       - run: npm install --no-package-lock
       - run: npm run build
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+      - name: PHP syntax check
+        working-directory: .
+        run: find api -name "*.php" -print0 | xargs -0 -n1 php -l
       - name: Upload dist to Hostinger
         if: github.event_name != 'pull_request'
         uses: SamKirkland/FTP-Deploy-Action@v4.3.6
@@ -39,8 +50,28 @@ jobs:
           protocol: ftp
           port: 21
           local-dir: web/dist/
-          server-dir: /public_html/freedom-arena/
+          server-dir: /public_html/
           dangerous-clean-slate: false
           exclude: |
             **/.git*
             **/.git*/**
+            **/api/**
+            **/.ftp-deploy-sync-state.json
+      - name: Upload Hostinger PHP API
+        if: github.event_name != 'pull_request'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.6
+        with:
+          server: 92.113.24.10
+          username: u700346517.MRIC
+          password: ${{ secrets.HOSTINGER_FTP_PASSWORD }}
+          protocol: ftp
+          port: 21
+          local-dir: api/
+          server-dir: /public_html/api/
+          dangerous-clean-slate: false
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/*.sql
+            **/.env*
+            **/config.local.php

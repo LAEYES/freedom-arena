@@ -1,0 +1,9 @@
+# Local secrets and deployment configuration
+api/config.local.php
+api/.env
+.env
+.env.*
+!.env.example
+web/.env
+web/.env.*
+!web/.env.example

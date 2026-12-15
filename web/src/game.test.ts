@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyNpcInteraction, createStarterPlayer, fuseCards, getCardFusionCost, getNextRarity, isValidPlayerState, normalizePlayer, upgradeCard, type Card } from './game';
+import { applyNpcInteraction, applyPoiReward, buildWorkshop, craftArtifact, createStarterPlayer, getMarketQuote, fuseCards, getCardFusionCost, getNextRarity, isValidPlayerState, normalizePlayer, upgradeCard, type Card } from './game';
 import { generateWorldEvent, getWorldEventPhase, getWorldEventPoint, getWorldEventProgress, zones } from './world';
 
 describe('RPGQG core', () => {
@@ -30,6 +30,54 @@ describe('RPGQG core', () => {
 
   it('applies a single card upgrade', () => {
     expect(upgradeCard(a, 100)).toMatchObject({ level: 2, power: 13, defense: 7, vitality: 25 });
+  });
+
+  it('collects biome materials and advances the matching profession from POI loot', () => {
+    const next = applyPoiReward({ ...base, zoneId: 'dustlands' }, 'loot', { resourceYield: 2 }, 'dustlands:1');
+    expect(next.inventory).toEqual([{ itemId: 'iron_ore', quantity: 2 }, { itemId: 'stone', quantity: 2 }]);
+    expect(next.professions.find(p => p.profession === 'mining')).toMatchObject({ level: 1, xp: 10 });
+  });
+
+  it('crafts artifacts only when all recipe materials are available', () => {
+    const insufficient = craftArtifact(base, 'iron_relic');
+    expect(insufficient).toBe(base);
+    const funded = { ...base, inventory: [{ itemId: 'iron_ore' as const, quantity: 4 }, { itemId: 'stone' as const, quantity: 2 }], buildings: [{ id: 'w1', type: 'workshop' as const, zoneId: 'outpost', x: 0, y: 0, level: 1, createdAt: 1 }] };
+    const crafted = craftArtifact(funded, 'iron_relic');
+    expect(crafted.artifacts).toHaveLength(1);
+    expect(crafted.artifacts[0]).toMatchObject({ name: 'Relique de fer', rarity: 'Rare', power: 10 });
+    expect(crafted.inventory).toHaveLength(0);
+    expect(crafted.professions.find(p => p.profession === 'crafting')?.xp).toBe(25);
+  });
+
+  it('quotes deterministic market prices from local supply and player stock', () => {
+    const outpost = getMarketQuote(base, 'wood');
+    const dustlands = getMarketQuote({ ...base, zoneId: 'dustlands' }, 'wood');
+    expect(outpost.buyPrice).toBeGreaterThanOrEqual(1);
+    expect(outpost.sellPrice).toBeLessThan(outpost.buyPrice);
+    expect(dustlands.scarcity).toBeGreaterThan(outpost.scarcity);
+    expect(getMarketQuote(base, 'wood')).toEqual(outpost);
+  });
+
+  it('builds one workshop per zone and charges its material cost', () => {
+    const stocked = { ...base, inventory: [{ itemId: 'wood' as const, quantity: 8 }, { itemId: 'stone' as const, quantity: 5 }] };
+    const built = buildWorkshop(stocked);
+    expect(built.buildings).toHaveLength(1);
+    expect(built.inventory).toEqual([{ itemId: 'wood', quantity: 2 }, { itemId: 'stone', quantity: 1 }]);
+    expect(buildWorkshop(built)).toBe(built);
+  });
+
+  it('prevents artifact crafting outside a workshop zone', () => {
+    const funded = { ...base, inventory: [{ itemId: 'iron_ore' as const, quantity: 4 }, { itemId: 'stone' as const, quantity: 2 }] };
+    expect(craftArtifact(funded, 'iron_relic')).toBe(funded);
+  });
+
+  it('normalizes legacy saves with empty economy collections', () => {
+    const legacy = normalizePlayer({ ...base, inventory: undefined, professions: undefined, artifacts: undefined });
+    expect(legacy.inventory).toEqual([]);
+    expect(legacy.professions).toHaveLength(4);
+    expect(legacy.artifacts).toEqual([]);
+    expect(legacy.buildings).toEqual([]);
+    expect(isValidPlayerState(legacy)).toBe(true);
   });
 
   it('persists NPC interaction into XP, faction state and relationship memory', () => {
