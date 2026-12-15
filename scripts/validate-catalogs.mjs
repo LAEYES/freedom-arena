@@ -1,7 +1,7 @@
 import { readFile, appendFile } from 'node:fs/promises';
 
 const readJson = async path => JSON.parse(await readFile(path, 'utf8'));
-const [base, raw, processed, professions, recipes, artifacts, migration4, migration5, migration6, migration7, migration8] = await Promise.all([
+const [base, raw, processed, professions, recipes, artifacts, migration4, migration5, migration6, migration7, migration8, migration9] = await Promise.all([
   readJson('catalogs/items.json'),
   readJson('catalogs/raw-materials.json'),
   readJson('catalogs/processed-materials.json'),
@@ -13,6 +13,7 @@ const [base, raw, processed, professions, recipes, artifacts, migration4, migrat
   readFile('backend/migrations/006_server_authoritative_gathering.sql', 'utf8'),
   readFile('backend/migrations/007_world_resource_provisioning.sql', 'utf8'),
   readFile('backend/migrations/008_authoritative_crafting.sql', 'utf8'),
+  readFile('backend/migrations/009_artifact_equipment.sql', 'utf8'),
 ]);
 const errors = [];
 const rarities = new Set(['common','uncommon','rare','epic','legendary']);
@@ -71,6 +72,8 @@ if (!migration8.includes('CREATE TABLE IF NOT EXISTS player_crafting_jobs')) err
 for (const invariant of ['idempotency_key TEXT NOT NULL UNIQUE','status IN (\'reserved\',\'consuming\',\'running\',\'claiming\',\'completed\',\'cancelled\')','ready_at INTEGER NOT NULL']) {
   if (!migration8.includes(invariant)) errors.push('contrainte fabrication manquante: '+invariant);
 }
+if (!migration9.includes('CREATE TABLE IF NOT EXISTS player_equipped_artifacts')) errors.push('table équipement artefacts manquante');
+if (!migration9.includes('UNIQUE(player_id,item_id)') || !migration9.includes('idempotency_key TEXT PRIMARY KEY')) errors.push('contraintes équipement/idempotence manquantes');
 const summary = [
   '# Freedom Arena — validation des catalogues de progression','',
   '- Items définis: '+ids.size,

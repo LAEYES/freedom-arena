@@ -10,6 +10,7 @@ on:
       - "backend/migrations/006_server_authoritative_gathering.sql"
       - "backend/migrations/007_world_resource_provisioning.sql"
       - "backend/migrations/008_authoritative_crafting.sql"
+      - "backend/migrations/009_artifact_equipment.sql"
       - ".github/workflows/catalog-quality.yml"
   push:
     branches: [main]
@@ -21,6 +22,7 @@ on:
       - "backend/migrations/006_server_authoritative_gathering.sql"
       - "backend/migrations/007_world_resource_provisioning.sql"
       - "backend/migrations/008_authoritative_crafting.sql"
+      - "backend/migrations/009_artifact_equipment.sql"
   schedule:
     - cron: "17 8 * * 1"
   workflow_dispatch:
