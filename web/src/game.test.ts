@@ -34,7 +34,7 @@ describe('RPGQG core', () => {
 
   it('collects biome materials and advances the matching profession from POI loot', () => {
     const next = applyPoiReward({ ...base, zoneId: 'dustlands' }, 'loot', { resourceYield: 2 }, 'dustlands:1');
-    expect(next.inventory).toEqual([{ itemId: 'iron_ore', quantity: 2 }]);
+    expect(next.inventory).toEqual([{ itemId: 'iron_ore', quantity: 2 }, { itemId: 'stone', quantity: 2 }]);
     expect(next.professions.find(p => p.profession === 'mining')).toMatchObject({ level: 1, xp: 10 });
   });
 
