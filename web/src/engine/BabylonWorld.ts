@@ -142,7 +142,7 @@ export function createBabylonWorld(
 
   camera.setTarget(Vector3.Zero());
   engine.runRenderLoop(() => {
-    if (!scene.isDisposed()) scene.render();
+    if (!scene.isDisposed) scene.render();
   });
 
   const onResize = () => engine.resize();
