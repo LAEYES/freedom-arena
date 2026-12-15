@@ -1,4 +1,4 @@
-import { createTextTo3D, downloadMeshyGlb, getMeshyTask } from "./meshy";
+import { createTextTo3D, downloadMeshyGlb, getMeshyTask, getStoredMeshyAsset } from "./meshy";
 
 export interface Env {
   DB: D1Database;
@@ -153,7 +153,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (!await accessAllowed(request, env)) return json({ error: "unauthorized" }, 401);
 
-    const meshyTaskMatch = url.pathname.match(/^\/meshy\/tasks\/([^/]+)(\/glb)?$/);
+    const storedAssetMatch = url.pathname.match(/^\/assets\/([A-Za-z0-9_-]{1,128})\.glb$/);\n    if (storedAssetMatch && request.method === "GET") return getStoredMeshyAsset(storedAssetMatch[1], env);\n\n    const meshyTaskMatch = url.pathname.match(/^\/meshy\/tasks\/([^/]+)(\/glb)?$/);
     if (url.pathname === "/meshy/text-to-3d" && request.method === "POST") return createTextTo3D(request, env);
     if (meshyTaskMatch && request.method === "GET") {
       const taskId = decodeURIComponent(meshyTaskMatch[1]);
