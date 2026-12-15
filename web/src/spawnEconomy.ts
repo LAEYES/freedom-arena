@@ -123,7 +123,12 @@ export function executePlayerTrade(
   if (!definition || [...sellerInventory, ...buyerInventory].some(stack => !Number.isInteger(stack.quantity) || stack.quantity < 0 || !ITEM_CATALOG.some(item => item.id === stack.itemId))) {
     return { ok: false, reason: 'invalid_inventory' };
   }
-  if (!Number.isSafeInteger(buyer.credits) || buyer.credits < 0 || !Number.isSafeInteger(seller.credits) || seller.credits < 0) {\n    return { ok: false, reason: 'invalid_inventory' };\n  }\n  const charged = listing.unitPrice * quantity;\n  if (!Number.isSafeInteger(charged) || buyer.credits < charged) return { ok: false, reason: 'insufficient_funds' };\n  if (!Number.isSafeInteger(seller.credits + charged)) return { ok: false, reason: 'invalid_inventory' };
+  if (!Number.isSafeInteger(buyer.credits) || buyer.credits < 0 || !Number.isSafeInteger(seller.credits) || seller.credits < 0) {
+    return { ok: false, reason: 'invalid_inventory' };
+  }
+  const charged = listing.unitPrice * quantity;
+  if (!Number.isSafeInteger(charged) || buyer.credits < charged) return { ok: false, reason: 'insufficient_funds' };
+  if (!Number.isSafeInteger(seller.credits + charged)) return { ok: false, reason: 'invalid_inventory' };
   const remainingInventory = sellerInventory.map(stack => ({ ...stack }));
   let left = quantity;
   for (const stack of remainingInventory.filter(entry => entry.itemId === listing.itemId)) {
