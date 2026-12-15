@@ -6,6 +6,9 @@ on:
       - "catalogs/**"
       - "scripts/validate-catalogs.mjs"
       - "backend/migrations/004_spawn_items_economy.sql"
+      - "backend/migrations/005_gathering_professions_artifacts.sql"
+      - "backend/migrations/006_server_authoritative_gathering.sql"
+      - "backend/migrations/007_world_resource_provisioning.sql"
       - ".github/workflows/catalog-quality.yml"
   push:
     branches: [main]
