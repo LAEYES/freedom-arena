@@ -53,3 +53,17 @@ GLB optimisés, échelle et pivots documentés, LOD, instancing, collisions sép
 - [ ] Revue humaine des captures.
 
 Pas de migration DB, de déploiement Hostinger ni de modification des règles de combat/économie dans cette tranche.
+
+
+## Direction artistique — Manga occidental
+
+La couche graphique adopte un vocabulaire de bande dessinée d'action occidentale appliqué à la science-fantasy :
+- Encrage : contours sombres francs, séparations nettes entre plans et silhouettes lisibles à petite taille.
+- Rendu : cel-shading en aplats, ombres découpées et reflets ciblés plutôt que dégradés photoréalistes.
+- Impression : trames de points et textures de papier très discrètes, réservées aux panneaux et aux cartes.
+- Composition : cadres plus anguleux, accents diagonaux, hiérarchie typographique forte et effets de vitesse ponctuels.
+- Couleurs : graphite et bleu acier comme base ; crème parchemin pour les contrastes ; rouge corail pour l'action et le danger ; cyan énergétique et or pour les états technologiques et rares.
+- Personnages et créatures : anatomie stylisée, expressions faciales lisibles, poses dynamiques, accessoires à silhouettes distinctives.
+- Environnements : volumes 3D stylisés avec contours visuels maîtrisés, matériaux simplifiés et éclairage en grandes masses.
+
+La direction est originale et ne reproduit ni personnage, ni logo, ni signature graphique d'une franchise existante. Les textures et trames doivent rester légères pour préserver les performances mobiles et la lisibilité des informations.
