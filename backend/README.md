@@ -41,6 +41,16 @@ After the Worker is deployed, set the GitHub repository variable
 `VITE_API_URL` to its public Worker URL. The Pages workflow already passes that
 variable into the Vite build.
 
+## Player economy migration
+
+The additive migration `migrations/002_player_economy.sql` adds JSON columns for inventory stacks, profession progression and crafted artifacts. Apply it to an existing D1 database before deploying a Worker build that reads/writes these fields:
+
+```bash
+npx wrangler d1 execute freedom-arena --remote --file=./migrations/002_player_economy.sql
+```
+
+For a new database, `schema.sql` already contains these columns. The Supabase equivalent is `supabase/migrations/20261215210000_player_economy.sql`. Legacy player snapshots are normalized with empty inventory/artifact collections and level-one professions.
+
 ## Security
 
 The current API uses a browser-generated player ID and is suitable for development
