@@ -20,11 +20,15 @@
     "typescript": "latest",
     "react": "latest",
     "react-dom": "latest",
-    "@supabase/supabase-js": "latest"
+    "@supabase/supabase-js": "latest",
+    "@react-three/fiber": "^9.1.2",
+    "@react-three/drei": "^10.0.7",
+    "three": "^0.176.0"
   },
   "devDependencies": {
     "@types/react": "latest",
     "@types/react-dom": "latest",
-    "vitest": "latest"
+    "vitest": "latest",
+    "@types/three": "^0.176.0"
   }
 }
