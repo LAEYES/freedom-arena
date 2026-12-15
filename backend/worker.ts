@@ -1,5 +1,6 @@
 import { isServerTraversable, validateServerMove } from './worldRules';
 import { verifySupabaseBearer, type AuthEnv } from './auth';
+import { handleEconomyRequest } from './economyRoutes';
 
 export interface Env extends AuthEnv {
   DB: D1Database;
@@ -154,6 +155,9 @@ export default {
     if (!await enforceRateLimit(env.DB, identity.subject, routeFamily)) {
       return json({ error: "rate_limited_or_security_migration_missing" }, 429);
     }
+
+    const economyResponse = await handleEconomyRequest(request, env, identity);
+    if (economyResponse) return economyResponse;
 
     const worldRoute = url.pathname.match(/^\/world\/([a-z0-9-]{1,48})\/(snapshot|join|move|heartbeat|state)$/);
     if (worldRoute) {
