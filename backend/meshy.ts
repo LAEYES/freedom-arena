@@ -32,10 +32,9 @@ function isTaskIdValid(id: string): boolean {
 }
 
 async function meshyRequest(path: string, env: MeshyEnv, init?: RequestInit): Promise<Response> {
-  return fetch(`${API}${path}`, {
-    ...init,
-    headers: { ...authHeaders(env, init?.method === "POST"), ...(init?.headers ?? {}) },
-  });
+  const headers = new Headers(authHeaders(env, init?.method === "POST"));
+  if (init?.headers) new Headers(init.headers).forEach((value, key) => headers.set(key, value));
+  return fetch(`${API}${path}`, { ...init, headers });
 }
 
 export async function createTextTo3D(request: Request, env: MeshyEnv): Promise<Response> {
@@ -141,6 +140,9 @@ export async function downloadMeshyGlb(taskId: string, env: MeshyEnv): Promise<R
     for (const chunk of chunks) {
       bytes.set(chunk, offset);
       offset += chunk.byteLength;
+    }
+    if (bytes.length < 4 || bytes[0] !== 0x67 || bytes[1] !== 0x6c || bytes[2] !== 0x54 || bytes[3] !== 0x46) {
+      return jsonError("Downloaded asset is not a valid GLB payload", 502);
     }
 
     await env.MESHY_ASSETS.put(objectKey, bytes, {
