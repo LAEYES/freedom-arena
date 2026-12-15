@@ -1,0 +1,118 @@
+{
+  "catalogId": "freedom-arena.raw-materials",
+  "version": 1,
+  "items": [
+    {
+      "itemId": "iron-ore",
+      "displayName": "Minerai de fer",
+      "source": "vein",
+      "biomeIds": [
+        "highlands",
+        "badlands"
+      ],
+      "professionId": "mining",
+      "requiredLevel": 1,
+      "yieldMin": 1,
+      "yieldMax": 4,
+      "respawnSeconds": 240
+    },
+    {
+      "itemId": "copper-ore",
+      "displayName": "Minerai de cuivre",
+      "source": "vein",
+      "biomeIds": [
+        "highlands",
+        "badlands"
+      ],
+      "professionId": "mining",
+      "requiredLevel": 1,
+      "yieldMin": 1,
+      "yieldMax": 3,
+      "respawnSeconds": 240
+    },
+    {
+      "itemId": "crystal-sand",
+      "displayName": "Sable cristallin",
+      "source": "surface_deposit",
+      "biomeIds": [
+        "dunes",
+        "anomaly_fields"
+      ],
+      "professionId": "mining",
+      "requiredLevel": 4,
+      "yieldMin": 1,
+      "yieldMax": 3,
+      "respawnSeconds": 240
+    },
+    {
+      "itemId": "sunwood",
+      "displayName": "Bois solaire",
+      "source": "tree",
+      "biomeIds": [
+        "sunplains",
+        "forest"
+      ],
+      "professionId": "forestry",
+      "requiredLevel": 1,
+      "yieldMin": 1,
+      "yieldMax": 4,
+      "respawnSeconds": 240
+    },
+    {
+      "itemId": "dusk-herb",
+      "displayName": "Herbe du crépuscule",
+      "source": "plant",
+      "biomeIds": [
+        "forest",
+        "twilight_grove"
+      ],
+      "professionId": "herbalism",
+      "requiredLevel": 4,
+      "yieldMin": 1,
+      "yieldMax": 3,
+      "respawnSeconds": 240
+    },
+    {
+      "itemId": "deep-fiber",
+      "displayName": "Fibre abyssale",
+      "source": "plant",
+      "biomeIds": [
+        "marsh",
+        "wetlands"
+      ],
+      "professionId": "herbalism",
+      "requiredLevel": 4,
+      "yieldMin": 1,
+      "yieldMax": 3,
+      "respawnSeconds": 240
+    },
+    {
+      "itemId": "storm-fish",
+      "displayName": "Poisson d'orage",
+      "source": "fishing_spot",
+      "biomeIds": [
+        "storm_coast",
+        "deep_water"
+      ],
+      "professionId": "fishing",
+      "requiredLevel": 8,
+      "yieldMin": 1,
+      "yieldMax": 3,
+      "respawnSeconds": 420
+    },
+    {
+      "itemId": "ancient-scrap",
+      "displayName": "Débris antiques",
+      "source": "salvage_site",
+      "biomeIds": [
+        "ruins",
+        "buried_city"
+      ],
+      "professionId": "salvaging",
+      "requiredLevel": 12,
+      "yieldMin": 1,
+      "yieldMax": 3,
+      "respawnSeconds": 900
+    }
+  ]
+}
