@@ -27,7 +27,7 @@ async function accessAllowed(request: Request, env: Env): Promise<boolean> {
     const claims = JSON.parse(new TextDecoder().decode(decodeBase64Url(parts[1]))) as {
       iss?: string; aud?: string | string[]; exp?: number; nbf?: number;
     };
-    const teamDomain = env.ACCESS_TEAM_DOMAIN.replace(/^https?:\\/\\//, "").replace(/\\/$/, "");
+    const teamDomain = env.ACCESS_TEAM_DOMAIN.replace("https://", "").replace("http://", "").replace(/\/$/, "");
     const issuer = `https://${teamDomain}`;
     const now = Math.floor(Date.now() / 1000);
     if (header.alg !== "RS256" || !header.kid || claims.iss !== issuer ||
@@ -146,7 +146,7 @@ async function handleRequest(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (!await accessAllowed(request, env)) return json({ error: "unauthorized" }, 401);
 
-    const meshyTaskMatch = url.pathname.match(/^\\/meshy\\/tasks\\/([^/]+)(\\/glb)?$/);
+    const meshyTaskMatch = url.pathname.match(/^\/meshy\/tasks\/([^/]+)(\/glb)?$/);
     if (url.pathname === "/meshy/text-to-3d" && request.method === "POST") return createTextTo3D(request, env);
     if (meshyTaskMatch && request.method === "GET") {
       const taskId = decodeURIComponent(meshyTaskMatch[1]);
