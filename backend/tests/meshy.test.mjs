@@ -13,7 +13,7 @@ const bucket = {
     assets.set(key, new Uint8Array(value));
   },
 };
-const env = { MESHY_API_KEY: "msy_test_fixture_only", MESHY_ASSETS: bucket };
+const env = { MESHY_API_KEY: "fixture-key-not-real", MESHY_ASSETS: bucket };
 
 afterEach(() => {
   globalThis.fetch = originalFetch;
@@ -36,7 +36,7 @@ test("createTextTo3D forces GLB output and relays Retry-After", async () => {
   assert.equal(response.headers.get("Retry-After"), "7");
   assert.equal(sent.url, "https://api.meshy.ai/openapi/v2/text-to-3d");
   assert.deepEqual(sent.body.target_formats, ["glb"]);
-  assert.equal(sent.authorization, "Bearer msy_test_fixture_only");
+  assert.equal(sent.authorization, "Bearer fixture-key-not-real");
 });
 
 test("getMeshyTask uses the unified v2 task route and preserves Retry-After", async () => {
