@@ -15,3 +15,152 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--fa-cyan);outlin
 .zone-node.active{border-color:var(--fa-cyan);box-shadow:0 0 0 1px rgba(101,228,223,.2),0 0 26px rgba(101,228,223,.14)}
 .quest-progress i{background:linear-gradient(90deg,var(--fa-gold),var(--fa-cyan))}.hud-chip b{color:var(--fa-gold)}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* Mobile command layer — navigation and world-first viewport. */
+html{scroll-padding-top:88px}
+.command-nav{position:sticky;top:8px;z-index:20;display:flex;gap:8px;overflow-x:auto;padding:8px;margin:0 0 16px;border:1px solid rgba(205,174,119,.24);border-radius:14px;background:rgba(8,12,20,.88);backdrop-filter:blur(16px);scrollbar-width:none}
+.command-nav::-webkit-scrollbar{display:none}
+.command-nav a{flex:0 0 auto;min-height:40px;display:inline-flex;align-items:center;justify-content:center;padding:0 14px;border:1px solid rgba(205,174,119,.2);border-radius:10px;color:#e8e0d1;text-decoration:none;font-size:12px;font-weight:700;letter-spacing:.04em}
+.command-nav a:hover,.command-nav a:focus-visible{border-color:var(--fa-cyan);color:#fff;background:rgba(33,67,75,.55);outline:none}
+.world-panel .world-layout{grid-template-columns:minmax(0,1.6fr) minmax(260px,.7fr)}
+.world-panel .world-map{min-height:clamp(320px,48vh,620px)}
+.world-panel .world-babylon-canvas,.world-panel .world-canvas-layer{min-height:clamp(320px,48vh,620px)}
+#combat-panel,#economy-panel,#quests-panel,#collection-panel{scroll-margin-top:90px}
+@media(max-width:760px){
+  .command-nav{top:4px;margin:0 -2px 12px;padding:7px;gap:6px;border-radius:12px}
+  .command-nav a{min-height:42px;padding:0 13px;font-size:11px}
+  .hero{gap:12px}
+  .hero p{margin-bottom:0}
+  .world-panel .world-layout{grid-template-columns:minmax(0,1fr);gap:12px}
+  .world-panel .world-map,.world-panel .world-babylon-canvas,.world-panel .world-canvas-layer{min-height:46vh;min-height:max(340px,46svh);max-height:560px}
+  .world-panel .zone-info{padding:13px}
+  .world-panel .actions button,.signal-actions button{min-height:44px}
+  .panel h2{line-height:1.15}
+  .faction-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .faction-grid article{min-width:0;overflow-wrap:anywhere}
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cards article{padding:12px}
+}
+@media(max-width:390px){
+  .faction-grid,.cards{grid-template-columns:minmax(0,1fr)}
+  .command-nav a{padding:0 11px}
+}
+
+
+/* In-world MMORPG HUD: telemetry and context actions layered over the map. */
+.world-map{position:relative;isolation:isolate;overflow:hidden}
+.world-hud-top{position:absolute;z-index:5;top:10px;left:10px;right:10px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;pointer-events:none}
+.world-hud-top span{min-width:0;padding:8px 10px;border:1px solid rgba(229,185,103,.32);border-radius:9px;background:rgba(7,12,20,.84);backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(0,0,0,.24)}
+.world-hud-top b,.world-hud-top small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.world-hud-top b{font-size:12px;color:#f1d49a}
+.world-hud-top small{margin-top:3px;font-size:10px;color:#c1cbd5}
+.world-hud-bottom{position:absolute;z-index:5;left:10px;right:10px;bottom:10px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.world-hud-bottom button,.world-hud-bottom a{min-width:0;min-height:44px;display:flex;align-items:center;justify-content:center;padding:6px 8px;border:1px solid rgba(101,228,223,.36);border-radius:10px;background:rgba(7,15,23,.9);backdrop-filter:blur(10px);color:#eaf4f1;text-decoration:none;text-align:center;font-size:11px;font-weight:700}
+.world-hud-bottom button:disabled{opacity:.42}
+.world-hud-bottom button:hover:not(:disabled),.world-hud-bottom a:hover{border-color:var(--fa-gold);background:rgba(46,39,28,.94)}
+@media(max-width:600px){
+ .world-hud-top{top:7px;left:7px;right:7px;gap:4px}
+ .world-hud-top span{padding:7px 6px}
+ .world-hud-top b{font-size:11px}
+ .world-hud-top small{font-size:9px}
+ .world-hud-bottom{left:7px;right:7px;bottom:7px;gap:4px}
+ .world-hud-bottom button,.world-hud-bottom a{min-height:46px;padding:5px 3px;font-size:10px}
+}
+@media(max-width:360px){.world-hud-top{grid-template-columns:repeat(2,minmax(0,1fr));max-width:70%}.world-hud-bottom{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Compact interactive world minimap */
+.world-minimap{position:absolute;z-index:6;right:12px;top:82px;width:180px;padding:7px;border:1px solid rgba(229,185,103,.5);border-radius:10px;background:rgba(7,12,20,.9);box-shadow:0 8px 24px rgba(0,0,0,.32);backdrop-filter:blur(10px)}
+.world-minimap>span,.world-minimap>small{display:block;color:#e5d7b8;font-size:9px;letter-spacing:.08em;text-transform:uppercase}
+.world-minimap canvas{display:block;width:100%;height:auto;margin:5px 0;border:1px solid rgba(255,255,255,.18);border-radius:4px;image-rendering:pixelated;touch-action:manipulation;cursor:crosshair}
+.world-minimap>small{color:#aebdcb;font-size:8px}
+@media(max-width:600px){.world-minimap{right:7px;top:72px;width:clamp(112px,34vw,150px);padding:5px}.world-minimap>span{font-size:8px}}
+
+
+.quick-inventory{position:absolute;z-index:8;left:10px;right:10px;bottom:66px;max-width:520px;padding:10px;border:1px solid rgba(101,228,223,.42);border-radius:12px;background:rgba(7,12,20,.96);box-shadow:0 12px 30px rgba(0,0,0,.4);backdrop-filter:blur(12px)}
+.quick-inventory>strong{display:inline-block;color:#e5d7b8;font-size:12px}
+.quick-inventory>button{float:right;min-width:32px;min-height:30px;border:1px solid rgba(255,255,255,.2);border-radius:7px;background:#1a2635;color:#fff}
+.quick-inventory>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.quick-inventory>div span{display:flex;justify-content:space-between;gap:4px;padding:7px;border-radius:7px;background:rgba(255,255,255,.06);color:#d8e1eb;font-size:10px}
+.quick-inventory>div b{color:#65e4df}
+.world-hud-bottom{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:600px){.quick-inventory{left:7px;right:7px;bottom:62px;padding:8px}.quick-inventory>div{grid-template-columns:repeat(2,minmax(0,1fr))}.world-hud-bottom{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+
+
+
+/* Eastern xianxia fantasy — western manga rendering language. */
+:root{
+ --fa-jade:#55b99b;
+ --fa-vermilion:#c94c3e;
+ --fa-silk:#f0dfbd;
+ --fa-imperial-gold:#d9ad58;
+ --fa-night:#101725;
+}
+.hero,.panel,.zone-info,.quest,.faction-state,.cards article,.world-minimap,.quick-inventory{
+ border:1.5px solid rgba(217,173,88,.62);
+ box-shadow:var(--fa-shadow),3px 4px 0 rgba(0,0,0,.62);
+}
+.hero,.panel{
+ background-image:
+  radial-gradient(circle,rgba(240,223,189,.045) 0 1px,transparent 1.4px),
+  linear-gradient(145deg,rgba(27,39,48,.98),rgba(10,17,27,.98));
+ background-size:8px 8px,auto;
+}
+.header h1,.hero h1,.panel h2,.panel h3{
+ text-shadow:2px 2px 0 #090c12,3px 3px 0 rgba(0,0,0,.58);
+ letter-spacing:.025em;
+}
+.eyebrow{color:var(--fa-silk);font-weight:900;letter-spacing:.16em}
+.eyebrow:before{background:var(--fa-vermilion);width:18px;height:3px;transform:skewX(-28deg)}
+button,.command-nav a,.world-hud-bottom button,.world-hud-bottom a{
+ border:1.5px solid rgba(217,173,88,.78);
+ border-radius:5px;
+ box-shadow:2px 3px 0 rgba(0,0,0,.65);
+ text-transform:uppercase;
+ letter-spacing:.045em;
+ font-weight:900;
+}
+button:hover:not(:disabled),button.selected{
+ border-color:var(--fa-jade);
+ transform:translate(-1px,-1px);
+ box-shadow:3px 4px 0 rgba(0,0,0,.7),0 0 18px rgba(85,185,155,.22);
+}
+.cards article,.quest,.faction-state{position:relative;overflow:hidden}
+.cards article:after,.quest:after,.faction-state:after{
+ content:"";position:absolute;inset:auto -12px -24px auto;width:90px;height:70px;
+ opacity:.18;pointer-events:none;
+ background:radial-gradient(circle,var(--fa-silk) 0 1px,transparent 1.5px);
+ background-size:7px 7px;transform:rotate(-18deg);
+}
+.cards article.card-equipped{
+ border:2px solid var(--fa-imperial-gold);
+ box-shadow:3px 4px 0 rgba(0,0,0,.7),0 0 0 2px rgba(217,173,88,.2);
+}
+.world-map{
+ border:2px solid rgba(217,173,88,.78);
+ box-shadow:inset 0 0 0 3px rgba(7,11,18,.8),var(--fa-ink-shadow);
+}
+.world-hud-top span,.world-minimap,.quick-inventory{
+ border-radius:5px;border-color:rgba(217,173,88,.7);
+ box-shadow:2px 3px 0 rgba(0,0,0,.68);
+}
+.world-hud-top b{color:#f2d89e;text-shadow:1px 1px 0 #080b12}
+.world-hud-bottom button,.world-hud-bottom a{
+ background:linear-gradient(180deg,#244b48,#111f29);
+}
+.world-hud-bottom button:nth-child(3){border-color:var(--fa-vermilion)}
+.command-nav{border-radius:6px;border-color:rgba(217,173,88,.5)}
+.command-nav a{border-radius:4px}
+.zone-node.active{
+ outline:2px solid var(--fa-silk);outline-offset:2px;
+ box-shadow:0 0 0 4px rgba(201,76,62,.22),0 0 22px rgba(85,185,155,.24);
+}
+.quest-progress{border:1px solid rgba(240,223,189,.45);background:#090d14}
+.quest-progress i{background:linear-gradient(90deg,var(--fa-vermilion),var(--fa-imperial-gold),var(--fa-jade))}
+@media(max-width:600px){
+ .hero,.panel{box-shadow:2px 3px 0 rgba(0,0,0,.62)}
+ .world-hud-top span,.world-hud-bottom button,.world-hud-bottom a{border-radius:4px}
+}
+@media(prefers-reduced-motion:reduce){button:hover:not(:disabled),button.selected{transform:none}}

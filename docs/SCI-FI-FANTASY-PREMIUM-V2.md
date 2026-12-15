@@ -53,3 +53,31 @@ GLB optimisés, échelle et pivots documentés, LOD, instancing, collisions sép
 - [ ] Revue humaine des captures.
 
 Pas de migration DB, de déploiement Hostinger ni de modification des règles de combat/économie dans cette tranche.
+
+
+## Direction artistique — Manga occidental
+
+La couche graphique adopte un vocabulaire de bande dessinée d'action occidentale appliqué à la science-fantasy :
+- Encrage : contours sombres francs, séparations nettes entre plans et silhouettes lisibles à petite taille.
+- Rendu : cel-shading en aplats, ombres découpées et reflets ciblés plutôt que dégradés photoréalistes.
+- Impression : trames de points et textures de papier très discrètes, réservées aux panneaux et aux cartes.
+- Composition : cadres plus anguleux, accents diagonaux, hiérarchie typographique forte et effets de vitesse ponctuels.
+- Couleurs : graphite et bleu acier comme base ; crème parchemin pour les contrastes ; rouge corail pour l'action et le danger ; cyan énergétique et or pour les états technologiques et rares.
+- Personnages et créatures : anatomie stylisée, expressions faciales lisibles, poses dynamiques, accessoires à silhouettes distinctives.
+- Environnements : volumes 3D stylisés avec contours visuels maîtrisés, matériaux simplifiés et éclairage en grandes masses.
+
+La direction est originale et ne reproduit ni personnage, ni logo, ni signature graphique d'une franchise existante. Les textures et trames doivent rester légères pour préserver les performances mobiles et la lisibilité des informations.
+
+
+## Orientation retenue — Fantasy asiatique xianxia
+
+La direction retenue est une fantasy asiatique originale, rendue dans un langage manga occidental :
+- Architecture : pagodes monumentales, temples suspendus, ponts de pierre, jardins de montagne, cités impériales et sanctuaires célestes.
+- Paysages : montagnes noyées dans les nuages, forêts de bambous, vallées sacrées, lacs de jade et régions spirituelles.
+- Créatures : dragons célestes, esprits-renards, gardiens de pierre, démons anciens et créatures élémentaires.
+- Personnages : silhouettes martiales, vêtements en couches, manteaux et armures lamellaires stylisés, armes rituelles et accessoires de clan.
+- Magie : qi, sceaux, talismans, cercles d'énergie, calligraphie lumineuse et reliques.
+- Palette : jade et vert céladon, rouge vermillon, or impérial, ivoire soyeux, bleu nuit et charbon.
+- Rendu : encrage franc, cel-shading, ombres graphiques, trames légères et compositions dynamiques de bande dessinée.
+
+Les références culturelles sont traitées comme une inspiration générale et recomposées dans un univers original. Aucun symbole religieux ou historique sensible n'est utilisé comme simple décoration. Cette orientation ne modifie ni les règles de jeu, ni les coordonnées, ni les données persistées.
