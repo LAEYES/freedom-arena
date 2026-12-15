@@ -55,18 +55,24 @@ export async function verifySupabaseBearer(request: Request, env: AuthEnv): Prom
     const jwks = await getJwks(configuredIssuer);
     const jwk = jwks.find(key => (key as JsonWebKey & { kid?: string }).kid === header.kid);
     if (!jwk) return null;
-    const algorithm: AlgorithmIdentifier | EcdsaParams = header.alg === 'ES256'
+    const importAlgorithm: EcKeyImportParams | RsaHashedImportParams = header.alg === 'ES256'
       ? { name: 'ECDSA', namedCurve: 'P-256' }
       : { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
     const verifyAlgorithm: AlgorithmIdentifier | EcdsaParams = header.alg === 'ES256'
       ? { name: 'ECDSA', hash: 'SHA-256' }
       : { name: 'RSASSA-PKCS1-v1_5' };
-    const key = await crypto.subtle.importKey('jwk', jwk, algorithm, false, ['verify']);
+    const key = await crypto.subtle.importKey('jwk', jwk, importAlgorithm, false, ['verify']);
+    const signature = decodeBase64Url(parts[2]);
+    const signatureBuffer = new ArrayBuffer(signature.byteLength);
+    new Uint8Array(signatureBuffer).set(signature);
+    const payload = new TextEncoder().encode(parts[0] + '.' + parts[1]);
+    const payloadBuffer = new ArrayBuffer(payload.byteLength);
+    new Uint8Array(payloadBuffer).set(payload);
     const valid = await crypto.subtle.verify(
       verifyAlgorithm,
       key,
-      decodeBase64Url(parts[2]),
-      new TextEncoder().encode(parts[0] + '.' + parts[1]),
+      signatureBuffer,
+      payloadBuffer,
     );
     return valid ? { subject: claims.sub, issuer: configuredIssuer, expiresAt: claims.exp } : null;
   } catch {
