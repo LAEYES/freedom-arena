@@ -162,3 +162,23 @@ export async function downloadMeshyGlb(taskId: string, env: MeshyEnv): Promise<R
     return jsonError("GLB retrieval or private storage failed", 502);
   }
 }
+
+
+/** Serve an already-persisted GLB from private R2 without contacting Meshy. */
+export async function getStoredMeshyAsset(taskId: string, env: MeshyEnv): Promise<Response> {
+  if (!isTaskIdValid(taskId)) return jsonError("Invalid asset id", 400);
+  try {
+    const stored = await env.MESHY_ASSETS.get(`meshy-v2/${taskId}.glb`);
+    if (!stored) return jsonError("Asset not found", 404);
+    return new Response(stored.body, {
+      headers: {
+        "content-type": "model/gltf-binary",
+        "content-disposition": `attachment; filename="freedom-arena-${taskId}.glb"`,
+        "cache-control": "private, no-store",
+        "x-asset-storage": "private-r2",
+      },
+    });
+  } catch {
+    return jsonError("Private asset retrieval failed", 502);
+  }
+}
