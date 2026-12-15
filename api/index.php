@@ -81,6 +81,7 @@ if ($route === '/player' && $method === 'POST') {
     $length = (int)($_SERVER['CONTENT_LENGTH'] ?? 0);
     if ($length > 262144) respond(['error' => 'payload_too_large'], 413);
     $raw = file_get_contents('php://input');
+    if (strlen($raw ?: '') > 262144) respond(['error' => 'payload_too_large'], 413);
     $body = json_decode($raw ?: '', true);
     if (!is_array($body) || !isset($body['player']) || !is_array($body['player'])) {
         respond(['error' => 'invalid_payload'], 400);
