@@ -87,7 +87,7 @@ const fromRow = (row: Record<string, unknown>) => ({
 const jwksByUrl = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
 
 function getSupabaseJwks(supabaseUrl: string) {
-    const base = supabaseUrl.endsWith("/") ? supabaseUrl.slice(0, -1) : supabaseUrl;
+  const base = supabaseUrl.endsWith("/") ? supabaseUrl.slice(0, -1) : supabaseUrl;
   const issuer = `${base}/auth/v1`;
   const jwksUrl = `${issuer}/.well-known/jwks.json`;
   let jwks = jwksByUrl.get(jwksUrl);
@@ -100,11 +100,11 @@ function getSupabaseJwks(supabaseUrl: string) {
 
 async function authenticatedSubject(request: Request, env: Env): Promise<string | null> {
   const authorization = request.headers.get("authorization");
-    const match = authorization?.match(new RegExp("^Bearer\\\\s+(.+)$", "i"));
-  if (!match || !env.SUPABASE_URL || !env.SUPABASE_JWT_AUD) return null;
+  const token = authorization?.slice(0, 7).toLowerCase() === "bearer " ? authorization.slice(7).trim() : "";
+  if (!token || !env.SUPABASE_URL || !env.SUPABASE_JWT_AUD) return null;
   try {
     const { issuer, jwks } = getSupabaseJwks(env.SUPABASE_URL);
-    const { payload } = await jwtVerify(match[1], jwks, {
+    const { payload } = await jwtVerify(token, jwks, {
       issuer,
       audience: env.SUPABASE_JWT_AUD,
       algorithms: ["ES256", "RS256"],
