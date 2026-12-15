@@ -13,7 +13,8 @@ import {
 } from '@babylonjs/core';
 
 export type BabylonWorldOptions = {
-  gridSize?: number;
+  gridWidth?: number;
+  gridHeight?: number;
   tileSize?: number;
   initialPlayerTile?: { x: number; y: number };
   antialias?: boolean;
@@ -26,7 +27,8 @@ export type BabylonWorldRuntime = {
   dispose(): void;
 };
 
-const DEFAULT_GRID_SIZE = 64;
+const DEFAULT_GRID_WIDTH = 60;
+const DEFAULT_GRID_HEIGHT = 40;
 const DEFAULT_TILE_SIZE = 1;
 
 function clampTile(value: number, gridSize: number): number {
@@ -42,7 +44,8 @@ export function createBabylonWorld(
   canvas: HTMLCanvasElement,
   options: BabylonWorldOptions = {},
 ): BabylonWorldRuntime {
-  const gridSize = Math.max(1, Math.floor(options.gridSize ?? DEFAULT_GRID_SIZE));
+  const gridWidth = Math.max(1, Math.floor(options.gridWidth ?? DEFAULT_GRID_WIDTH));
+  const gridHeight = Math.max(1, Math.floor(options.gridHeight ?? DEFAULT_GRID_HEIGHT));
   const tileSize = Math.max(0.1, options.tileSize ?? DEFAULT_TILE_SIZE);
   const engine = new Engine(canvas, options.antialias ?? true, {
     preserveDrawingBuffer: false,
@@ -52,19 +55,20 @@ export function createBabylonWorld(
   const scene = new Scene(engine);
   scene.clearColor = new Color4(0.025, 0.04, 0.075, 1);
 
-  const halfWorld = (gridSize * tileSize) / 2;
+  const halfWorldX = (gridWidth * tileSize) / 2;
+  const halfWorldZ = (gridHeight * tileSize) / 2;
   const camera = new ArcRotateCamera(
     'freedom-arena-camera',
     -Math.PI / 4,
     Math.PI / 3.1,
-    Math.max(18, gridSize * tileSize * 0.82),
+    Math.max(18, Math.max(gridWidth, gridHeight) * tileSize * 0.82),
     new Vector3(0, 0, 0),
     scene,
   );
   camera.lowerBetaLimit = 0.25;
   camera.upperBetaLimit = Math.PI / 2.15;
   camera.lowerRadiusLimit = 7;
-  camera.upperRadiusLimit = gridSize * tileSize * 1.8;
+  camera.upperRadiusLimit = Math.max(gridWidth, gridHeight) * tileSize * 1.8;
   camera.wheelPrecision = 35;
   camera.panningSensibility = 75;
   camera.attachControl(canvas, true);
@@ -85,7 +89,7 @@ export function createBabylonWorld(
 
   const ground = MeshBuilder.CreateGround(
     'world-ground',
-    { width: gridSize * tileSize, height: gridSize * tileSize, subdivisions: 1 },
+    { width: gridWidth * tileSize, height: gridHeight * tileSize, subdivisions: 1 },
     scene,
   );
   ground.position.y = -0.035;
@@ -95,15 +99,18 @@ export function createBabylonWorld(
   ground.material = groundMaterial;
 
   const gridLines: Vector3[][] = [];
-  for (let i = 0; i <= gridSize; i += 1) {
-    const offset = -halfWorld + i * tileSize;
+  for (let x = 0; x <= gridWidth; x += 1) {
+    const offset = -halfWorldX + x * tileSize;
     gridLines.push([
-      new Vector3(offset, 0.005, -halfWorld),
-      new Vector3(offset, 0.005, halfWorld),
+      new Vector3(offset, 0.005, -halfWorldZ),
+      new Vector3(offset, 0.005, halfWorldZ),
     ]);
+  }
+  for (let y = 0; y <= gridHeight; y += 1) {
+    const offset = -halfWorldZ + y * tileSize;
     gridLines.push([
-      new Vector3(-halfWorld, 0.005, offset),
-      new Vector3(halfWorld, 0.005, offset),
+      new Vector3(-halfWorldX, 0.005, offset),
+      new Vector3(halfWorldX, 0.005, offset),
     ]);
   }
   const grid = MeshBuilder.CreateLineSystem(
@@ -127,10 +134,10 @@ export function createBabylonWorld(
   player.position.y = 0.58 * tileSize;
 
   const setPlayerTile = ({ x, y }: { x: number; y: number }) => {
-    const tileX = clampTile(x, gridSize);
-    const tileY = clampTile(y, gridSize);
-    player.position.x = -halfWorld + (tileX + 0.5) * tileSize;
-    player.position.z = -halfWorld + (tileY + 0.5) * tileSize;
+    const tileX = clampTile(x, gridWidth);
+    const tileY = clampTile(y, gridHeight);
+    player.position.x = -halfWorldX + (tileX + 0.5) * tileSize;
+    player.position.z = -halfWorldZ + (tileY + 0.5) * tileSize;
   };
   setPlayerTile(options.initialPlayerTile ?? { x: 32, y: 32 });
 
