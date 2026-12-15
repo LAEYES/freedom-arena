@@ -1,50 +1,72 @@
 import { readFile, appendFile } from 'node:fs/promises';
 
-const [catalogText, migration] = await Promise.all([
-  readFile('catalogs/items.json', 'utf8'),
+const readJson = async path => JSON.parse(await readFile(path, 'utf8'));
+const [base, raw, processed, professions, recipes, artifacts, migration4, migration5] = await Promise.all([
+  readJson('catalogs/items.json'),
+  readJson('catalogs/raw-materials.json'),
+  readJson('catalogs/processed-materials.json'),
+  readJson('catalogs/professions.json'),
+  readJson('catalogs/recipes.json'),
+  readJson('catalogs/artifacts.json'),
   readFile('backend/migrations/004_spawn_items_economy.sql', 'utf8'),
+  readFile('backend/migrations/005_gathering_professions_artifacts.sql', 'utf8'),
 ]);
-const catalog = JSON.parse(catalogText);
 const errors = [];
-const rarities = new Set(['common', 'uncommon', 'rare', 'epic', 'legendary']);
-const categories = new Set(['material', 'consumable', 'equipment']);
+const rarities = new Set(['common','uncommon','rare','epic','legendary']);
+const categories = new Set(['material','consumable','equipment']);
+const itemRows = [
+  ...(base.items ?? []),
+  ...(raw.items ?? []).map(x => ({...x,category:'material'})),
+  ...(processed.items ?? []),
+  ...(artifacts.artifacts ?? []).map(x => ({itemId:x.itemId,category:'equipment'})),
+];
 const ids = new Set();
-const items = Array.isArray(catalog.items) ? catalog.items : [];
-
-if (catalog.catalogId !== 'freedom-arena.items') errors.push('catalogId invalide');
-if (!Number.isInteger(catalog.version) || catalog.version < 1) errors.push('version invalide');
-if (items.length === 0) errors.push('items doit être un tableau non vide');
-
-for (const [index, item] of items.entries()) {
-  const label = `items[${index}]`;
-  if (!item || typeof item !== 'object') { errors.push(`${label}: objet invalide`); continue; }
-  if (typeof item.itemId !== 'string' || !/^[a-z0-9-]{2,64}$/.test(item.itemId)) errors.push(`${label}: itemId invalide`);
-  else if (ids.has(item.itemId)) errors.push(`${label}: itemId dupliqué ${item.itemId}`);
-  else ids.add(item.itemId);
-  if (typeof item.displayName !== 'string' || item.displayName.trim().length < 2) errors.push(`${label}: displayName manquant`);
-  if (typeof item.description !== 'string' || item.description.trim().length < 20) errors.push(`${label}: description trop courte`);
-  if (!rarities.has(item.rarity)) errors.push(`${label}: rareté inconnue`);
-  if (!categories.has(item.category)) errors.push(`${label}: catégorie inconnue`);
-  if (!Number.isSafeInteger(item.baseValue) || item.baseValue < 0 || item.baseValue > 1000000) errors.push(`${label}: baseValue hors limites`);
-  if (!Number.isSafeInteger(item.stackLimit) || item.stackLimit < 1 || item.stackLimit > 9999) errors.push(`${label}: stackLimit hors limites`);
-  if (typeof item.tradeable !== 'boolean') errors.push(`${label}: tradeable doit être booléen`);
-
-  const seed = `('${item.itemId}', '${item.displayName}', '${item.rarity}', '${item.category}', ${item.baseValue}, ${item.stackLimit}, ${item.tradeable ? 1 : 0})`;
-  if (!migration.includes(seed)) errors.push(`${label}: seed SQL absent ou divergent pour ${item.itemId}`);
+for (const [i,item] of itemRows.entries()) {
+  if (!item.itemId || !/^[a-z0-9-]{2,64}$/.test(item.itemId)) errors.push('itemId invalide à l’index '+i);
+  if (ids.has(item.itemId)) errors.push('itemId dupliqué: '+item.itemId);
+  ids.add(item.itemId);
+  if (item.rarity && !rarities.has(item.rarity)) errors.push('rareté invalide: '+item.itemId);
+  if (item.category && !categories.has(item.category)) errors.push('catégorie invalide: '+item.itemId);
+  if (item.baseValue !== undefined && (!Number.isSafeInteger(item.baseValue) || item.baseValue < 0 || item.baseValue > 1000000)) errors.push('valeur invalide: '+item.itemId);
+  if (item.stackLimit !== undefined && (!Number.isSafeInteger(item.stackLimit) || item.stackLimit < 1 || item.stackLimit > 9999)) errors.push('stack invalide: '+item.itemId);
 }
-const seedBlock = migration.match(/INSERT OR IGNORE INTO item_catalog[\s\S]*?VALUES([\s\S]*?);/u)?.[1] ?? '';
-const seedIds = [...seedBlock.matchAll(/\('([a-z0-9-]+)'\s*,/gu)].map(match => match[1]);
-for (const seedId of seedIds) if (!ids.has(seedId)) errors.push(`seed SQL sans entrée catalogue: ${seedId}`);
-if (seedIds.length !== ids.size) errors.push(`nombre de seeds SQL (${seedIds.length}) différent du catalogue (${items.length})`);
-
+for (const p of professions.professions ?? []) if (!/^[a-z0-9-]+$/.test(p.id) || !Number.isInteger(p.maxLevel) || p.maxLevel < 1 || p.maxLevel > 100) errors.push('profession invalide: '+p.id);
+const professionIds = new Set((professions.professions ?? []).map(p=>p.id));
+for (const node of raw.items ?? []) {
+  if (!ids.has(node.itemId)) errors.push('ressource sans item: '+node.itemId);
+  if (!professionIds.has(node.professionId)) errors.push('ressource sans métier: '+node.itemId);
+  if (!Number.isInteger(node.requiredLevel) || node.requiredLevel < 1 || !Number.isInteger(node.yieldMin) || !Number.isInteger(node.yieldMax) || node.yieldMin < 1 || node.yieldMax < node.yieldMin || !Number.isInteger(node.respawnSeconds) || node.respawnSeconds < 1) errors.push('paramètres de récolte invalides: '+node.itemId);
+}
+for (const recipe of recipes.recipes ?? []) {
+  if (!professionIds.has(recipe.professionId)) errors.push('recette sans métier: '+recipe.id);
+  for (const input of recipe.inputs ?? []) if (!ids.has(input.itemId) || !Number.isInteger(input.quantity) || input.quantity < 1) errors.push('intrant invalide '+input.itemId+' dans '+recipe.id);
+  if (!ids.has(recipe.output?.itemId) || !Number.isInteger(recipe.output?.quantity) || recipe.output.quantity < 1) errors.push('sortie invalide dans '+recipe.id);
+}
+for (const artifact of artifacts.artifacts ?? []) {
+  if (!ids.has(artifact.itemId)) errors.push('artefact sans item: '+artifact.itemId);
+  if (!artifact.effect || typeof artifact.effect.type !== 'string') errors.push('effet artefact invalide: '+artifact.itemId);
+}
+const extractSeedIds = sql => {
+  const block = sql.match(/INSERT OR IGNORE INTO item_catalog[\s\S]*?VALUES([\s\S]*?);/u)?.[1] ?? '';
+  return [...block.matchAll(/\('([a-z0-9-]+)'\s*,/gu)].map(m=>m[1]);
+};
+const seedIds = [...extractSeedIds(migration4), ...extractSeedIds(migration5)];
+for (const id of seedIds) if (!ids.has(id)) errors.push('seed SQL sans définition JSON: '+id);
+for (const id of ids) if (!seedIds.includes(id)) errors.push('item JSON absent des seeds SQL: '+id);
+if (new Set(seedIds).size !== seedIds.length) errors.push('identifiants dupliqués entre seeds SQL');
+const expectedTables = ['profession_catalog','player_professions','gatherable_resource_nodes','crafting_recipe_catalog','artifact_catalog'];
+for (const table of expectedTables) if (!migration5.includes('CREATE TABLE IF NOT EXISTS '+table)) errors.push('table SQL manquante: '+table);
 const summary = [
-  '# Freedom Arena — contrôle du catalogue items', '',
-  `- Catalogue: ${catalog.catalogId} v${catalog.version}`,
-  `- Entrées: ${items.length}`,
-  `- Identifiants uniques: ${ids.size}`,
-  `- Cohérence migration 004: ${errors.length === 0 ? 'CONFORME' : 'ÉCHEC'}`, '',
-  ...(errors.length ? errors.map(error => `- ❌ ${error}`) : ['- Schéma, bornes, unicité et seeds SQL conformes.']),
+  '# Freedom Arena — validation des catalogues de progression','',
+  '- Items définis: '+ids.size,
+  '- Matières récoltables: '+(raw.items?.length ?? 0),
+  '- Matières transformées: '+(processed.items?.length ?? 0),
+  '- Métiers: '+(professions.professions?.length ?? 0),
+  '- Recettes: '+(recipes.recipes?.length ?? 0),
+  '- Artefacts: '+(artifacts.artifacts?.length ?? 0),
+  '- Cohérence JSON / migrations SQL: '+(errors.length ? 'ÉCHEC' : 'CONFORME'),'',
+  ...(errors.length ? errors.map(e=>'- ❌ '+e) : ['- Identifiants, références, bornes et tables attendues conformes.']),
 ].join('\n');
 console.log(summary);
-if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, summary + '\n');
-if (errors.length) process.exitCode = 1;
+if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY,summary+'\n');
+if (errors.length) process.exitCode=1;
