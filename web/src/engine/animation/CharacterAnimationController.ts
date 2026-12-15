@@ -28,6 +28,7 @@ export class CharacterAnimationController {
   private current: CharacterAnimationState | null = null;
   private transition: FadeTransition | null = null;
   private disposed = false;
+  private playbackToken = 0;
 
   constructor(private readonly scene: Scene, private readonly fadeSeconds = 0.16) {}
 
@@ -56,6 +57,7 @@ export class CharacterAnimationController {
     const previous = this.current ? this.groups.get(this.current) ?? null : null;
     const duration = Math.max(0, options.fadeSeconds ?? this.fadeSeconds);
 
+    const playbackToken = ++this.playbackToken;
     next.stop();
     next.reset();
     next.loopAnimation = !ONE_SHOT_STATES.has(state);
@@ -73,7 +75,9 @@ export class CharacterAnimationController {
 
     if (ONE_SHOT_STATES.has(state)) {
       next.onAnimationGroupEndObservable.addOnce(() => {
-        if (!this.disposed && this.current === state) this.play('idle');
+        if (!this.disposed && this.playbackToken === playbackToken && this.current === state) {
+          this.play('idle');
+        }
       });
     }
     return true;
@@ -112,6 +116,7 @@ export class CharacterAnimationController {
     }
     this.current = null;
     this.transition = null;
+    this.playbackToken += 1;
   }
 
   dispose(): void {
