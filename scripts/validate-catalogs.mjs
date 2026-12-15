@@ -1,7 +1,7 @@
 import { readFile, appendFile } from 'node:fs/promises';
 
 const readJson = async path => JSON.parse(await readFile(path, 'utf8'));
-const [base, raw, processed, professions, recipes, artifacts, migration4, migration5, migration6] = await Promise.all([
+const [base, raw, processed, professions, recipes, artifacts, migration4, migration5, migration6, migration7] = await Promise.all([
   readJson('catalogs/items.json'),
   readJson('catalogs/raw-materials.json'),
   readJson('catalogs/processed-materials.json'),
@@ -11,6 +11,7 @@ const [base, raw, processed, professions, recipes, artifacts, migration4, migrat
   readFile('backend/migrations/004_spawn_items_economy.sql', 'utf8'),
   readFile('backend/migrations/005_gathering_professions_artifacts.sql', 'utf8'),
   readFile('backend/migrations/006_server_authoritative_gathering.sql', 'utf8'),
+  readFile('backend/migrations/007_world_resource_provisioning.sql', 'utf8'),
 ]);
 const errors = [];
 const rarities = new Set(['common','uncommon','rare','epic','legendary']);
@@ -63,6 +64,8 @@ for (const table of ['world_resource_node_instances','resource_harvest_claims'])
 for (const invariant of ['UNIQUE(instance_id,node_cycle)','idempotency_key TEXT PRIMARY KEY','last_claim_key TEXT','tile_x BETWEEN 0 AND 63','tile_y BETWEEN 0 AND 63']) {
   if (!migration6.includes(invariant)) errors.push('contrainte récolte manquante: '+invariant);
 }
+if (!migration7.includes('CREATE TABLE IF NOT EXISTS world_resource_zone_provisioning')) errors.push('table SQL de provisionnement des zones manquante');
+if (!migration7.includes('zone_id TEXT PRIMARY KEY') || !migration7.includes('generator_version INTEGER')) errors.push('registre de provisionnement invalide');
 const summary = [
   '# Freedom Arena — validation des catalogues de progression','',
   '- Items définis: '+ids.size,

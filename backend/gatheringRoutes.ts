@@ -1,4 +1,5 @@
 import type { AuthIdentity } from './auth';
+import { ensureWorldResourceNodes } from './worldResourcePlacement';
 
 interface GatheringEnv { DB: D1Database; }
 
@@ -55,6 +56,7 @@ export async function handleGatheringRequest(
 
   if (request.method === 'GET' && !instanceId) {
     try {
+      await ensureWorldResourceNodes(env, zoneId);
       const presence = await env.DB.prepare(`SELECT tile_x AS tileX,tile_y AS tileY
         FROM world_player_presence
         WHERE player_id=? AND zone_id=? AND updated_at >= datetime('now','-90 seconds')`)
