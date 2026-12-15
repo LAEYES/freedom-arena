@@ -21,6 +21,25 @@ async function readJson<T>(response: Response): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new DOMException("Aborted", "AbortError"));
+      return;
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
+      reject(new DOMException("Aborted", "AbortError"));
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
 export async function createTextTo3D(input: CreateTextTo3DInput): Promise<{ task: MeshyTask; retryAfter: string | null }> {
   const response = await fetch(endpoint("/meshy/text-to-3d"), {
     method: "POST",
@@ -50,13 +69,7 @@ export async function waitForMeshyTask(
 
   while (Date.now() < deadline) {
     if (options.signal?.aborted) throw new DOMException("Aborted", "AbortError");
-    await new Promise<void>((resolve, reject) => {
-      const timer = setTimeout(resolve, delay);
-      options.signal?.addEventListener("abort", () => {
-        clearTimeout(timer);
-        reject(new DOMException("Aborted", "AbortError"));
-      }, { once: true });
-    });
+    await sleep(delay, options.signal);
 
     const result = await getMeshyTask(taskId);
     if (TERMINAL.has(result.task.status)) {
