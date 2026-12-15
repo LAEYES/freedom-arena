@@ -19,6 +19,20 @@ export const RESOURCE_CATALOG: Record<ResourceId, { name: string; unitWeight: nu
   iron_ore: { name: 'Minerai de fer', unitWeight: 3 }, crystal_shard: { name: 'Éclat cristallin', unitWeight: 1 },
   fiber: { name: 'Fibres végétales', unitWeight: 1 }
 };
+export type MarketQuote = { itemId: ResourceId; basePrice: number; buyPrice: number; sellPrice: number; owned: number; scarcity: number };
+export const MARKET_BASE_PRICES: Record<ResourceId, number> = {
+  wood: 4, stone: 3, iron_ore: 9, crystal_shard: 16, fiber: 5
+};
+export function getMarketQuote(state: PlayerState, itemId: ResourceId): MarketQuote {
+  const basePrice = MARKET_BASE_PRICES[itemId];
+  const owned = state.inventory.find(stack => stack.itemId === itemId)?.quantity ?? 0;
+  const zoneResources = resourcesForZone(state.zoneId);
+  const localSupply = zoneResources.includes(itemId) ? 1 : 0;
+  const scarcity = Math.max(0.75, Math.min(1.75, 1.15 - localSupply * 0.25 + Math.min(owned, 20) * 0.015));
+  const buyPrice = Math.max(1, Math.ceil(basePrice * scarcity));
+  const sellPrice = Math.max(1, Math.floor(buyPrice * 0.6));
+  return { itemId, basePrice, buyPrice, sellPrice, owned, scarcity: Number(scarcity.toFixed(2)) };
+}
 export const PROFESSION_CATALOG: Record<ProfessionId, string> = {
   gathering: 'Récolte', mining: 'Extraction minière', crafting: 'Artisanat', relic_lore: 'Étude des artefacts'
 };
