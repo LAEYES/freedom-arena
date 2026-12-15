@@ -1,6 +1,6 @@
 import test, { afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { createTextTo3D, downloadMeshyGlb, getMeshyTask } from "../meshy.ts";
+import { createTextTo3D, downloadMeshyGlb, getMeshyTask, getStoredMeshyAsset } from "../meshy.ts";
 
 const originalFetch = globalThis.fetch;
 const assets = new Map();
@@ -92,4 +92,16 @@ test("task identifiers are validated before upstream requests", async () => {
   globalThis.fetch = async () => { throw new Error("Unexpected upstream request"); };
   const response = await getMeshyTask("../escape", env);
   assert.equal(response.status, 400);
+});
+
+
+test("getStoredMeshyAsset serves private R2 data without a Meshy network call", async () => {
+  const bytes = new Uint8Array([0x67, 0x6c, 0x54, 0x46]);
+  assets.set("meshy-v2/task-456.glb", bytes);
+  globalThis.fetch = async () => { throw new Error("Stored asset route must not call Meshy"); };
+  const response = await getStoredMeshyAsset("task-456", env);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "private, no-store");
+  assert.equal(response.headers.get("x-asset-storage"), "private-r2");
+  assert.deepEqual([...new Uint8Array(await response.arrayBuffer())], [...bytes]);
 });
