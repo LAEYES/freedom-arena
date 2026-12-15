@@ -7,8 +7,6 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
   headers: { 'content-type': 'application/json; charset=utf-8' },
 });
 
-const validInstanceId = (value: unknown): value is string =>
-  typeof value === 'string' && /^[a-zA-Z0-9:_-]{3,96}$/.test(value);
 const validIdempotencyKey = (value: unknown): value is string =>
   typeof value === 'string' && /^[a-zA-Z0-9:_-]{16,96}$/.test(value);
 
