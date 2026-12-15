@@ -1,0 +1,69 @@
+{
+  "catalogId": "freedom-arena.artifacts",
+  "version": 1,
+  "artifacts": [
+    {
+      "itemId": "atlas-compass",
+      "slot": "relic",
+      "effect": {
+        "type": "poi_reveal",
+        "radius": 8,
+        "cooldownSeconds": 900
+      },
+      "acquisition": "world_discovery",
+      "uniqueEquipped": true
+    },
+    {
+      "itemId": "void-lantern",
+      "slot": "relic",
+      "effect": {
+        "type": "hidden_resource_reveal",
+        "radius": 6,
+        "durationSeconds": 120,
+        "cooldownSeconds": 1800
+      },
+      "acquisition": "anomaly_reward",
+      "uniqueEquipped": true
+    },
+    {
+      "itemId": "heart-of-ember",
+      "slot": "core",
+      "effect": {
+        "type": "environment_resistance",
+        "value": 0.08
+      },
+      "acquisition": "elite_drop",
+      "uniqueEquipped": true
+    },
+    {
+      "itemId": "chronicle-seal",
+      "slot": "relic",
+      "effect": {
+        "type": "discovery_xp_bonus",
+        "value": 0.05
+      },
+      "acquisition": "quest_reward",
+      "uniqueEquipped": true
+    },
+    {
+      "itemId": "titan-core",
+      "slot": "core",
+      "effect": {
+        "type": "craft_quality_bonus",
+        "value": 0.06
+      },
+      "acquisition": "dungeon_boss",
+      "uniqueEquipped": true
+    },
+    {
+      "itemId": "aeon-crown",
+      "slot": "head",
+      "effect": {
+        "type": "adaptive_progression",
+        "value": 0.03
+      },
+      "acquisition": "world_legend",
+      "uniqueEquipped": true
+    }
+  ]
+}

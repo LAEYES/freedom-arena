@@ -1,0 +1,36 @@
+{
+  "catalogId": "freedom-arena.processed-materials",
+  "version": 1,
+  "items": [
+    {
+      "itemId": "alloy-ingot",
+      "displayName": "Lingot composite",
+      "description": "Alliage travaillé à partir de minerais de fer et de cuivre.",
+      "rarity": "uncommon",
+      "category": "material",
+      "baseValue": 32,
+      "stackLimit": 200,
+      "tradeable": true
+    },
+    {
+      "itemId": "herbal-tonic",
+      "displayName": "Tonique végétal",
+      "description": "Préparation artisanale concentrée à base de plantes médicinales.",
+      "rarity": "uncommon",
+      "category": "consumable",
+      "baseValue": 26,
+      "stackLimit": 20,
+      "tradeable": true
+    },
+    {
+      "itemId": "relic-lens",
+      "displayName": "Lentille de relique",
+      "description": "Composant optique assemblé à partir de sable cristallin et de débris antiques.",
+      "rarity": "rare",
+      "category": "material",
+      "baseValue": 74,
+      "stackLimit": 50,
+      "tradeable": true
+    }
+  ]
+}

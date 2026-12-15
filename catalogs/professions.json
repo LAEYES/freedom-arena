@@ -1,0 +1,72 @@
+{
+  "catalogId": "freedom-arena.professions",
+  "version": 1,
+  "professions": [
+    {
+      "id": "mining",
+      "name": "Mineur",
+      "description": "Extrait minerais et dépôts minéraux.",
+      "attributes": [
+        "yield",
+        "rare_find"
+      ],
+      "tool": "pickaxe",
+      "maxLevel": 50
+    },
+    {
+      "id": "herbalism",
+      "name": "Herboriste",
+      "description": "Identifie et récolte plantes et fibres naturelles.",
+      "attributes": [
+        "yield",
+        "plant_quality"
+      ],
+      "tool": "sickle",
+      "maxLevel": 50
+    },
+    {
+      "id": "forestry",
+      "name": "Sylviculteur",
+      "description": "Abat les arbres et prépare les bois de construction.",
+      "attributes": [
+        "yield",
+        "wood_quality"
+      ],
+      "tool": "axe",
+      "maxLevel": 50
+    },
+    {
+      "id": "fishing",
+      "name": "Pêcheur",
+      "description": "Capture les espèces aquatiques et ressources des eaux.",
+      "attributes": [
+        "catch_rate",
+        "rare_catch"
+      ],
+      "tool": "fishing_rod",
+      "maxLevel": 50
+    },
+    {
+      "id": "salvaging",
+      "name": "Récupérateur",
+      "description": "Démonte les vestiges et récupère leurs composants.",
+      "attributes": [
+        "salvage_yield",
+        "relic_find"
+      ],
+      "tool": "salvage_kit",
+      "maxLevel": 50
+    },
+    {
+      "id": "crafting",
+      "name": "Artisan",
+      "description": "Transforme les matières premières en composants et artefacts.",
+      "attributes": [
+        "craft_quality",
+        "craft_time"
+      ],
+      "tool": "workbench",
+      "maxLevel": 50
+    }
+  ]
+}

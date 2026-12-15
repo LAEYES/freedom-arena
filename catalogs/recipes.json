@@ -1,0 +1,69 @@
+{
+  "catalogId": "freedom-arena.recipes",
+  "version": 1,
+  "recipes": [
+    {
+      "id": "smelt-alloy-ingot",
+      "name": "Fondre un lingot composite",
+      "professionId": "crafting",
+      "requiredLevel": 3,
+      "inputs": [
+        {
+          "itemId": "iron-ore",
+          "quantity": 2
+        },
+        {
+          "itemId": "copper-ore",
+          "quantity": 1
+        }
+      ],
+      "output": {
+        "itemId": "alloy-ingot",
+        "quantity": 1
+      },
+      "craftSeconds": 30
+    },
+    {
+      "id": "brew-herbal-tonic",
+      "name": "Préparer un tonique végétal",
+      "professionId": "herbalism",
+      "requiredLevel": 2,
+      "inputs": [
+        {
+          "itemId": "dusk-herb",
+          "quantity": 2
+        },
+        {
+          "itemId": "deep-fiber",
+          "quantity": 1
+        }
+      ],
+      "output": {
+        "itemId": "herbal-tonic",
+        "quantity": 1
+      },
+      "craftSeconds": 20
+    },
+    {
+      "id": "assemble-relic-lens",
+      "name": "Assembler une lentille de relique",
+      "professionId": "crafting",
+      "requiredLevel": 12,
+      "inputs": [
+        {
+          "itemId": "crystal-sand",
+          "quantity": 3
+        },
+        {
+          "itemId": "ancient-scrap",
+          "quantity": 2
+        }
+      ],
+      "output": {
+        "itemId": "relic-lens",
+        "quantity": 1
+      },
+      "craftSeconds": 90
+    }
+  ]
+}
