@@ -67,5 +67,103 @@
       "target_faces": 12000,
       "texture": "meshy-n1"
     }
+  ],
+  "animations": [
+    {
+      "key": "hero_idle",
+      "character": "hero_jade_sword_cultivator",
+      "task_id": "01a27bf2-cf74-72ee-ab65-ef02855065fd",
+      "action_id": 0,
+      "name": "Idle",
+      "status": "SUCCEEDED",
+      "formats": [
+        "glb",
+        "fbx"
+      ]
+    },
+    {
+      "key": "hero_walk",
+      "character": "hero_jade_sword_cultivator",
+      "task_id": "01a27bf2-d66f-76dc-909f-08f81e62bcce",
+      "action_id": 30,
+      "name": "Casual Walk",
+      "status": "SUCCEEDED",
+      "formats": [
+        "glb",
+        "fbx"
+      ]
+    },
+    {
+      "key": "hero_run",
+      "character": "hero_jade_sword_cultivator",
+      "task_id": "01a27bf2-dd52-747f-b2e1-db48d0f08763",
+      "action_id": 14,
+      "name": "Run 2",
+      "status": "SUCCEEDED",
+      "formats": [
+        "glb",
+        "fbx"
+      ]
+    },
+    {
+      "key": "hero_combo_attack",
+      "character": "hero_jade_sword_cultivator",
+      "task_id": "01a27bf2-e467-757f-b883-2522dc94961c",
+      "action_id": 92,
+      "name": "Double Combo Attack",
+      "status": "SUCCEEDED",
+      "formats": [
+        "glb",
+        "fbx"
+      ]
+    },
+    {
+      "key": "enemy_idle",
+      "character": "enemy_corrupted_temple_sentinel",
+      "task_id": "01a27bf2-e9d6-70ec-b362-8647e3a531e0",
+      "action_id": 0,
+      "name": "Idle",
+      "status": "SUCCEEDED",
+      "formats": [
+        "glb",
+        "fbx"
+      ]
+    },
+    {
+      "key": "enemy_walk",
+      "character": "enemy_corrupted_temple_sentinel",
+      "task_id": "01a27bf2-f36a-7317-b1de-711a5015ebb6",
+      "action_id": 119,
+      "name": "Slow Orc Walk",
+      "status": "SUCCEEDED",
+      "formats": [
+        "glb",
+        "fbx"
+      ]
+    },
+    {
+      "key": "enemy_attack",
+      "character": "enemy_corrupted_temple_sentinel",
+      "task_id": "01a27bf2-fa64-70e8-a2ef-e3f6c6295e9b",
+      "action_id": 4,
+      "name": "Attack",
+      "status": "SUCCEEDED",
+      "formats": [
+        "glb",
+        "fbx"
+      ]
+    },
+    {
+      "key": "enemy_hit_reaction",
+      "character": "enemy_corrupted_temple_sentinel",
+      "task_id": "01a27bf3-0211-755d-b9f2-73ec6c7405b6",
+      "action_id": 178,
+      "name": "Hit Reaction",
+      "status": "SUCCEEDED",
+      "formats": [
+        "glb",
+        "fbx"
+      ]
+    }
   ]
 }
