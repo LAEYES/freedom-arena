@@ -21,14 +21,15 @@ async function readJson<T>(response: Response): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-export async function createTextTo3D(input: CreateTextTo3DInput): Promise<MeshyTask> {
+export async function createTextTo3D(input: CreateTextTo3DInput): Promise<{ task: MeshyTask; retryAfter: string | null }> {
   const response = await fetch(endpoint("/meshy/text-to-3d"), {
     method: "POST",
     credentials: "include",
     headers: { "content-type": "application/json", accept: "application/json" },
     body: JSON.stringify(input),
   });
-  return readJson<MeshyTask>(response);
+  const task = await readJson<MeshyTask>(response);
+  return { task, retryAfter: response.headers.get("Retry-After") };
 }
 
 export async function getMeshyTask(taskId: string): Promise<{ task: MeshyTask; retryAfter: string | null }> {
@@ -42,10 +43,10 @@ export async function getMeshyTask(taskId: string): Promise<{ task: MeshyTask; r
 
 export async function waitForMeshyTask(
   taskId: string,
-  options: { timeoutMs?: number; signal?: AbortSignal } = {},
+  options: { timeoutMs?: number; signal?: AbortSignal; initialRetryAfter?: string | null } = {},
 ): Promise<MeshyTask> {
   const deadline = Date.now() + (options.timeoutMs ?? 20 * 60 * 1000);
-  let delay = 5000;
+  let delay = retryDelayMs(options.initialRetryAfter ?? null);
 
   while (Date.now() < deadline) {
     if (options.signal?.aborted) throw new DOMException("Aborted", "AbortError");
