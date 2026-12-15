@@ -19,6 +19,7 @@ export async function syncPlayerRemote(player: PlayerState) {
     const response = await fetch(apiUrl + '/player', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify({ id: playerId(), player }),
     });
     if (!response.ok) throw new Error('Backend HTTP ' + response.status);
@@ -33,7 +34,7 @@ export async function loadOrCreatePlayerRemote(localPlayer: PlayerState) {
   if (!apiUrl) return { player: null, error: null };
   try {
     const id = playerId();
-    const response = await fetch(apiUrl + '/player?id=' + encodeURIComponent(id));
+    const response = await fetch(apiUrl + '/player?id=' + encodeURIComponent(id), { credentials: 'include' });
     if (!response.ok) throw new Error('Backend HTTP ' + response.status);
     const data = await response.json() as { player?: PlayerState | null };
     if (data.player) return { player: data.player, error: null };
