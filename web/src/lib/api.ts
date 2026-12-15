@@ -20,8 +20,8 @@ function readSession(): PlayerSession | null {
   }
 }
 
-async function ensureSession(forceNew = false): Promise<PlayerSession> {
-  const existing = forceNew ? null : readSession();
+async function ensureSession(): Promise<PlayerSession> {
+  const existing = readSession();
   if (existing) return existing;
   const response = await fetch(`${API_URL}/auth/guest`, {
     method: 'POST',
@@ -52,22 +52,16 @@ function normalizeApiPlayer(player: PlayerState): PlayerState {
 }
 
 async function playerRequest(path: string, init: RequestInit = {}) {
-  let session = await ensureSession();
-  const send = (current: PlayerSession) => fetch(`${API_URL}${path}`, {
+  const session = await ensureSession();
+  return fetch(`${API_URL}${path}`, {
     ...init,
     headers: {
       ...(init.headers ?? {}),
-      authorization: `Bearer ${current.accessToken}`,
+      authorization: `Bearer ${session.accessToken}`,
       accept: 'application/json',
     },
     cache: 'no-store',
   });
-  let response = await send(session);
-  if (response.status === 401) {
-    session = await ensureSession(true);
-    response = await send(session);
-  }
-  return response;
 }
 
 export async function loadPlayerApi(): Promise<{ player: PlayerState | null; error: Error | null }> {
