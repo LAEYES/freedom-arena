@@ -56,9 +56,10 @@ Depuis `backend/` :
 ```bash
 npm install --no-package-lock
 npm run check
+npm run test
 ```
 
-La CI `Backend check` exécute le contrôle TypeScript sur les pull requests touchant `backend/**`.
+La CI `Backend check` exécute le contrôle TypeScript et les tests simulés sur les pull requests touchant `backend/**`. Les tests n'appellent jamais le service Meshy réel et n'utilisent aucun crédit.
 
 ## Limites de sécurité connues
 
