@@ -57,7 +57,7 @@ jobs:
               '',
               '## Livrables attendus',
               'Proposition JSON versionnée, justification des valeurs, tests automatisés et note de migration si nécessaire.',
-            ].join('\\n');
+            ].join('\n');
             const result = await github.rest.issues.create({
               owner: context.repo.owner,
               repo: context.repo.repo,
