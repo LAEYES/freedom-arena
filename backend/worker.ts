@@ -3,6 +3,7 @@ import { verifySupabaseBearer, type AuthEnv } from './auth';
 import { handleEconomyRequest } from './economyRoutes';
 import { handleGatheringRequest } from './gatheringRoutes';
 import { handleCraftingRequest } from './craftingRoutes';
+import { handleArtifactRequest } from './artifactRoutes';
 
 export interface Env extends AuthEnv {
   DB: D1Database;
@@ -166,6 +167,9 @@ export default {
 
     const craftingResponse = await handleCraftingRequest(request, env, identity);
     if (craftingResponse) return craftingResponse;
+
+    const artifactResponse = await handleArtifactRequest(request, env, identity);
+    if (artifactResponse) return artifactResponse;
 
     const worldRoute = url.pathname.match(/^\/world\/([a-z0-9-]{1,48})\/(snapshot|join|move|heartbeat|state)$/);
     if (worldRoute) {
