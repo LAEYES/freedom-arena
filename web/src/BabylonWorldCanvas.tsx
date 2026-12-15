@@ -146,6 +146,8 @@ export function BabylonWorldCanvas(props: Props) {
     }
 
     // Deterministic, instanced biome dressing: visual-only props, never collision or game-state authority.
+    const foliageMaterial = material(scene, 'biome-foliage', biome.foliage);
+    const accentMaterial = material(scene, 'biome-accent', biome.accent);
     const dustRockMaterial = material(scene, 'dustlands-rock-prop', new Color3(0.43, 0.31, 0.20));
     const dustScrapMaterial = material(scene, 'dustlands-scrap-prop', new Color3(0.56, 0.43, 0.28));
     const ironOreMaterial = material(scene, 'dustlands-iron-ore-prop', new Color3(0.38, 0.43, 0.49));
@@ -165,8 +167,6 @@ export function BabylonWorldCanvas(props: Props) {
     dryShrubSource.material = foliageMaterial;
     dryShrubSource.isVisible = false;
     const propInstances: AbstractMesh[] = [];
-    const foliageMaterial = material(scene, 'biome-foliage', biome.foliage);
-    const accentMaterial = material(scene, 'biome-accent', biome.accent);
     for (let y = 3; y < HEIGHT - 3; y += 1) {
       for (let x = 3; x < WIDTH - 3; x += 1) {
         const roll = seededValue(x, y, zone.level);
@@ -280,8 +280,8 @@ export function BabylonWorldCanvas(props: Props) {
         // Keep the procedural fallback; missing assets must not break world boot.
       }
     };
-    void loadWorldGlb('buildings/frontier-command-hub.glb', fp.add(new Vector3(3.2, 0, 2.4)), 1.0);
-    if (zone.id === 'eclipse-ridge') void loadWorldGlb('resources/eclipse-crystal-node.glb', fp.add(new Vector3(-2.2, 0, -1.4)), 0.7);
+    void loadWorldGlb('buildings/frontier-command-hub.glb', factionOrigin.add(new Vector3(3.2, 0, 2.4)), 1.0);
+    if (zone.id === 'eclipse-ridge') void loadWorldGlb('resources/eclipse-crystal-node.glb', factionOrigin.add(new Vector3(-2.2, 0, -1.4)), 0.7);
 
     const npcs = getZoneNpcs(zone, props.worldThreat, props.worldResources, props.explorationCount);
     const npcMaterials = {
