@@ -32,7 +32,8 @@ for (const [index, item] of items.entries()) {
   const seed = `('${item.itemId}', '${item.displayName}', '${item.rarity}', '${item.category}', ${item.baseValue}, ${item.stackLimit}, ${item.tradeable ? 1 : 0})`;
   if (!migration.includes(seed)) errors.push(`${label}: seed SQL absent ou divergent pour ${item.itemId}`);
 }
-const seedIds = [...migration.matchAll(/\('([a-z0-9-]+)'\s*,/gu)].map(match => match[1]);
+const seedBlock = migration.match(/INSERT OR IGNORE INTO item_catalog[\s\S]*?VALUES([\s\S]*?);/u)?.[1] ?? '';
+const seedIds = [...seedBlock.matchAll(/\('([a-z0-9-]+)'\s*,/gu)].map(match => match[1]);
 for (const seedId of seedIds) if (!ids.has(seedId)) errors.push(`seed SQL sans entrée catalogue: ${seedId}`);
 if (seedIds.length !== ids.size) errors.push(`nombre de seeds SQL (${seedIds.length}) différent du catalogue (${items.length})`);
 
