@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyNpcInteraction, createStarterPlayer, fuseCards, getCardFusionCost, getNextRarity, isValidPlayerState, normalizePlayer, upgradeCard, type Card } from './game';
+import { applyNpcInteraction, applyPoiReward, craftArtifact, createStarterPlayer, fuseCards, getCardFusionCost, getNextRarity, isValidPlayerState, normalizePlayer, upgradeCard, type Card } from './game';
 import { generateWorldEvent, getWorldEventPhase, getWorldEventPoint, getWorldEventProgress, zones } from './world';
 
 describe('RPGQG core', () => {
@@ -30,6 +30,31 @@ describe('RPGQG core', () => {
 
   it('applies a single card upgrade', () => {
     expect(upgradeCard(a, 100)).toMatchObject({ level: 2, power: 13, defense: 7, vitality: 25 });
+  });
+
+  it('collects biome materials and advances the matching profession from POI loot', () => {
+    const next = applyPoiReward({ ...base, zoneId: 'dustlands' }, 'loot', { resourceYield: 2 }, 'dustlands:1');
+    expect(next.inventory).toEqual([{ itemId: 'iron_ore', quantity: 2 }]);
+    expect(next.professions.find(p => p.profession === 'mining')).toMatchObject({ level: 1, xp: 10 });
+  });
+
+  it('crafts artifacts only when all recipe materials are available', () => {
+    const insufficient = craftArtifact(base, 'iron_relic');
+    expect(insufficient).toBe(base);
+    const funded = { ...base, inventory: [{ itemId: 'iron_ore' as const, quantity: 4 }, { itemId: 'stone' as const, quantity: 2 }] };
+    const crafted = craftArtifact(funded, 'iron_relic');
+    expect(crafted.artifacts).toHaveLength(1);
+    expect(crafted.artifacts[0]).toMatchObject({ name: 'Relique de fer', rarity: 'Rare', power: 10 });
+    expect(crafted.inventory).toHaveLength(0);
+    expect(crafted.professions.find(p => p.profession === 'crafting')?.xp).toBe(25);
+  });
+
+  it('normalizes legacy saves with empty economy collections', () => {
+    const legacy = normalizePlayer({ ...base, inventory: undefined, professions: undefined, artifacts: undefined });
+    expect(legacy.inventory).toEqual([]);
+    expect(legacy.professions).toHaveLength(4);
+    expect(legacy.artifacts).toEqual([]);
+    expect(isValidPlayerState(legacy)).toBe(true);
   });
 
   it('persists NPC interaction into XP, faction state and relationship memory', () => {
