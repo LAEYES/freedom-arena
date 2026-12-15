@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import {
   Color3,
-  Mesh,
   MeshBuilder,
   PointerEventTypes,
   StandardMaterial,
@@ -14,6 +13,7 @@ import {
   getZone,
   getZoneEnvironment,
   getZoneNpcs,
+  getWorldEventPhase,
   getWorldEventPoint,
   type WorldEvent,
 } from './world';
@@ -39,6 +39,38 @@ type Props = {
 const WIDTH = 60;
 const HEIGHT = 40;
 
+type BiomeStyle = {
+  ground: Color3;
+  accent: Color3;
+  foliage: Color3;
+  stone: Color3;
+  building: Color3;
+};
+
+function getBiomeStyle(zoneId: string): BiomeStyle {
+  if (zoneId === 'dustlands') return {
+    ground: new Color3(0.39, 0.29, 0.17),
+    accent: new Color3(0.82, 0.57, 0.25),
+    foliage: new Color3(0.43, 0.42, 0.22),
+    stone: new Color3(0.43, 0.35, 0.27),
+    building: new Color3(0.49, 0.34, 0.22),
+  };
+  if (zoneId === 'eclipse-ridge') return {
+    ground: new Color3(0.20, 0.23, 0.32),
+    accent: new Color3(0.42, 0.31, 0.72),
+    foliage: new Color3(0.25, 0.40, 0.48),
+    stone: new Color3(0.34, 0.38, 0.49),
+    building: new Color3(0.28, 0.25, 0.40),
+  };
+  return {
+    ground: new Color3(0.12, 0.22, 0.16),
+    accent: new Color3(0.31, 0.58, 0.48),
+    foliage: new Color3(0.19, 0.38, 0.23),
+    stone: new Color3(0.28, 0.31, 0.37),
+    building: new Color3(0.25, 0.34, 0.43),
+  };
+}
+
 function material(scene: ReturnType<typeof createBabylonWorld>['scene'], name: string, color: Color3) {
   const value = new StandardMaterial(name, scene);
   value.diffuseColor = color;
@@ -48,6 +80,11 @@ function material(scene: ReturnType<typeof createBabylonWorld>['scene'], name: s
 
 function worldPosition(x: number, y: number) {
   return new Vector3(x - WIDTH / 2 + 0.5, 0, y - HEIGHT / 2 + 0.5);
+}
+
+function seededValue(x: number, y: number, salt: number) {
+  const value = Math.sin(x * 127.1 + y * 311.7 + salt * 74.7) * 43758.5453;
+  return value - Math.floor(value);
 }
 
 /** Babylon renderer adapter for the existing 60×40 Freedom Arena world model. */
@@ -67,10 +104,18 @@ export function BabylonWorldCanvas(props: Props) {
     });
     runtimeRef.current = runtime;
     const { scene } = runtime;
+    const zone = getZone(props.zoneId);
+    const biome = getBiomeStyle(zone.id);
+
+    const ground = scene.getMeshByName('world-ground');
+    const groundMaterial = ground?.material;
+    if (groundMaterial instanceof StandardMaterial) {
+      groundMaterial.diffuseColor = biome.ground;
+    }
 
     const terrainMaterials = {
       water: material(scene, 'terrain-water', new Color3(0.035, 0.22, 0.38)),
-      rock: material(scene, 'terrain-rock', new Color3(0.28, 0.31, 0.37)),
+      rock: material(scene, 'terrain-rock', biome.stone),
       wall: material(scene, 'terrain-wall', new Color3(0.075, 0.09, 0.14)),
     };
     for (let y = 0; y < HEIGHT; y += 1) {
@@ -89,15 +134,47 @@ export function BabylonWorldCanvas(props: Props) {
       }
     }
 
-    const zone = getZone(props.zoneId);
-    const poiMaterial = material(scene, 'poi-material', new Color3(0.88, 0.68, 0.29));
+    // Deterministic biome dressing: visual-only props, never collision or game-state authority.
+    const foliageMaterial = material(scene, 'biome-foliage', biome.foliage);
+    const accentMaterial = material(scene, 'biome-accent', biome.accent);
+    for (let y = 3; y < HEIGHT - 3; y += 1) {
+      for (let x = 3; x < WIDTH - 3; x += 1) {
+        const roll = seededValue(x, y, zone.level);
+        if (roll < 0.965 || !getTile(x, y).walkable) continue;
+        const p = worldPosition(x, y);
+        const isCrystal = zone.id === 'eclipse-ridge' && roll > 0.992;
+        const prop = isCrystal
+          ? MeshBuilder.CreatePolyhedron('biome-crystal-' + x + '-' + y, { type: 1, size: 0.42 }, scene)
+          : MeshBuilder.CreateCylinder('biome-prop-' + x + '-' + y, {
+              diameterTop: zone.id === 'dustlands' ? 0.12 : 0.28,
+              diameterBottom: zone.id === 'dustlands' ? 0.38 : 0.12,
+              height: zone.id === 'dustlands' ? 0.75 : 0.48,
+              tessellation: 5,
+            }, scene);
+        prop.position.set(p.x, isCrystal ? 0.36 : 0.24, p.z);
+        prop.material = isCrystal ? accentMaterial : foliageMaterial;
+        prop.isPickable = false;
+      }
+    }
+
+    const poiMaterial = material(scene, 'poi-material', biome.accent);
     zone.pointsOfInterest.forEach((name, index) => {
       const tile = getPoiPosition(zone, index);
-      const marker = MeshBuilder.CreateCylinder('poi-' + index, {
-        diameter: 0.58, height: 0.72, tessellation: 6,
-      }, scene);
       const p = worldPosition(tile.x, tile.y);
-      marker.position.set(p.x, 0.42, p.z);
+      // A low-poly landmark silhouette differentiates the existing POIs by zone.
+      const building = MeshBuilder.CreateBox('poi-building-' + index, {
+        width: zone.id === 'outpost' ? 1.15 : 0.9,
+        depth: zone.id === 'outpost' ? 1.0 : 0.9,
+        height: zone.id === 'eclipse-ridge' ? 1.65 : 1.1,
+      }, scene);
+      building.position.set(p.x, zone.id === 'eclipse-ridge' ? 0.82 : 0.55, p.z);
+      building.material = material(scene, 'poi-building-material-' + index, biome.building);
+      building.metadata = { signal: { type: 'poi', name, x: tile.x, y: tile.y } satisfies Signal };
+
+      const marker = MeshBuilder.CreateCylinder('poi-' + index, {
+        diameter: 0.38, height: 0.28, tessellation: 6,
+      }, scene);
+      marker.position.set(p.x, 1.22, p.z);
       marker.material = poiMaterial;
       marker.metadata = { signal: { type: 'poi', name, x: tile.x, y: tile.y } satisfies Signal };
     });
@@ -120,12 +197,16 @@ export function BabylonWorldCanvas(props: Props) {
     });
 
     const eventPoint = getWorldEventPoint(props.worldEvent);
+    const eventPhase = getWorldEventPhase(props.worldEvent, props.worldEventAge);
+    const eventColor = eventPhase === 'expiring' ? new Color3(0.95, 0.25, 0.22)
+      : eventPhase === 'urgent' ? new Color3(0.95, 0.62, 0.22)
+      : new Color3(0.35, 0.78, 0.95);
     const eventMarker = MeshBuilder.CreateTorus('world-event-marker', {
       diameter: 1.15, thickness: 0.12, tessellation: 16,
     }, scene);
     const ep = worldPosition(eventPoint.x, eventPoint.y);
     eventMarker.position.set(ep.x, 0.16, ep.z);
-    eventMarker.material = material(scene, 'event-material', new Color3(0.88, 0.35, 0.31));
+    eventMarker.material = material(scene, 'event-material', eventColor);
     eventMarker.metadata = {
       signal: { type: 'event', name: props.worldEvent.title, x: eventPoint.x, y: eventPoint.y } satisfies Signal,
     };
@@ -175,10 +256,10 @@ export function BabylonWorldCanvas(props: Props) {
       runtime.dispose();
       runtimeRef.current = null;
     };
-    // The scene is rebuilt only when the zone's authored visual state changes.
   }, [props.zoneId, props.worldThreat, props.worldResources, props.explorationCount,
       props.factionInfluence, props.worldEvent.title, props.worldEvent.effect,
-      props.worldEvent.intensity, props.worldEvent.faction, props.remotePlayers, props.waypoint]);
+      props.worldEvent.intensity, props.worldEvent.faction, props.worldEventAge,
+      props.remotePlayers, props.waypoint]);
 
   useEffect(() => {
     runtimeRef.current?.setPlayerTile(props.worldTile);
