@@ -43,16 +43,16 @@ describe('items and player economy', () => {
       expect(result.buyer.credits).toBe(76);
       expect(result.seller.credits).toBe(34);
       expect(result.listing.quantity).toBe(1);
-      expect(result.inventory).toEqual([{ itemId: 'field-medkit', quantity: 2 }]);
+      expect(result.sellerInventory).toEqual([{ itemId: 'field-medkit', quantity: 1 }]);\n      expect(result.buyerInventory).toEqual([{ itemId: 'field-medkit', quantity: 2 }]);
     }
   });
   it('rejects self-trade, overspending and inventory duplication', () => {
     const listing = { id: 'x', sellerId: 'seller', itemId: 'scrap-metal', quantity: 5, unitPrice: 10, createdAt: 1 };
-    expect(executePlayerTrade({ playerId: 'seller', credits: 100 }, { playerId: 'seller', credits: 0 }, [{ itemId: 'scrap-metal', quantity: 5 }], listing, 1))
+    expect(executePlayerTrade({ playerId: 'seller', credits: 100 }, { playerId: 'seller', credits: 0 }, [{ itemId: 'scrap-metal', quantity: 5 }], [], listing, 1))
       .toMatchObject({ ok: false, reason: 'self_trade' });
-    expect(executePlayerTrade({ playerId: 'buyer', credits: 1 }, { playerId: 'seller', credits: 0 }, [{ itemId: 'scrap-metal', quantity: 5 }], listing, 1))
+    expect(executePlayerTrade({ playerId: 'buyer', credits: 1 }, { playerId: 'seller', credits: 0 }, [{ itemId: 'scrap-metal', quantity: 5 }], [], listing, 1))
       .toMatchObject({ ok: false, reason: 'insufficient_funds' });
-    expect(executePlayerTrade({ playerId: 'buyer', credits: 100 }, { playerId: 'seller', credits: 0 }, [{ itemId: 'scrap-metal', quantity: 1 }], listing, 2))
+    expect(executePlayerTrade({ playerId: 'buyer', credits: 100 }, { playerId: 'seller', credits: 0 }, [{ itemId: 'scrap-metal', quantity: 1 }], [], listing, 2))
       .toMatchObject({ ok: false, reason: 'insufficient_stock' });
   });
 });
