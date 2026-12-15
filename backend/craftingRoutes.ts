@@ -60,6 +60,12 @@ export async function handleCraftingRequest(
         if (prior.player_id !== playerId) return json({ error: 'idempotency_key_conflict' }, 409);
         return json({ job: jobPayload(prior), replayed: true });
       }
+      const recipe = await env.DB.prepare('SELECT profession_id FROM crafting_recipe_catalog WHERE recipe_id=?')
+        .bind(recipeId).first<{ profession_id: string }>();
+      if (!recipe) return json({ error: 'recipe_not_found' }, 404);
+      await env.DB.prepare(`INSERT OR IGNORE INTO player_professions(player_id,profession_id,level,experience)
+        VALUES(?,?,1,0)`).bind(playerId,recipe.profession_id).run();
+
       const jobId = crypto.randomUUID();
       const results = await env.DB.batch([
         env.DB.prepare(`INSERT OR IGNORE INTO player_crafting_jobs
