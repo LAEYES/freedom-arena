@@ -1,4 +1,4 @@
-# Hostinger deploy for energieuniverse.com/freedom-arena
+# Hostinger deploy for freedom-arena.fr (domain root)
 name: Hostinger Deploy
 
 on:
@@ -50,11 +50,13 @@ jobs:
           protocol: ftp
           port: 21
           local-dir: web/dist/
-          server-dir: /public_html/freedom-arena/
+          server-dir: /public_html/
           dangerous-clean-slate: false
           exclude: |
             **/.git*
             **/.git*/**
+            **/api/**
+            **/.ftp-deploy-sync-state.json
       - name: Upload Hostinger PHP API
         if: github.event_name != 'pull_request'
         uses: SamKirkland/FTP-Deploy-Action@v4.3.6
@@ -65,10 +67,11 @@ jobs:
           protocol: ftp
           port: 21
           local-dir: api/
-          server-dir: /public_html/freedom-arena/api/
+          server-dir: /public_html/api/
           dangerous-clean-slate: false
           exclude: |
             **/.git*
             **/.git*/**
             **/*.sql
             **/.env*
+            **/config.local.php
