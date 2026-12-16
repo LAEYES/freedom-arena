@@ -110,30 +110,6 @@ export function createBabylonWorld(
   groundMaterial.specularColor = Color3.Black();
   ground.material = groundMaterial;
 
-  const gridLines: Vector3[][] = [];
-  for (let x = 0; x <= gridWidth; x += 1) {
-    const offset = -halfWorldX + x * tileSize;
-    gridLines.push([
-      new Vector3(offset, 0.005, -halfWorldZ),
-      new Vector3(offset, 0.005, halfWorldZ),
-    ]);
-  }
-  for (let y = 0; y <= gridHeight; y += 1) {
-    const offset = -halfWorldZ + y * tileSize;
-    gridLines.push([
-      new Vector3(-halfWorldX, 0.005, offset),
-      new Vector3(halfWorldX, 0.005, offset),
-    ]);
-  }
-  const grid = MeshBuilder.CreateLineSystem(
-    'world-grid',
-    { lines: gridLines, updatable: false },
-    scene,
-  );
-  grid.color = new Color3(0.27, 0.39, 0.34);
-  grid.alpha = 0.34;
-  grid.isPickable = false;
-
   const player = MeshBuilder.CreateCapsule(
     'player-marker',
     { height: 1.15 * tileSize, radius: 0.24 * tileSize, tessellation: 8 },

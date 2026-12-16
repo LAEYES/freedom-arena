@@ -22,7 +22,7 @@
 - a player marker positioned from integer grid coordinates;
 - explicit resize and disposal handling.
 
-The module is an engine foundation, not yet the active game renderer. It is intentionally not wired into the live React screen until a compatibility pass maps the existing `WorldCanvas` interactions and player/world state to Babylon meshes.
+Babylon.js is the sole active world renderer. The former Canvas 2D `WorldCanvas` implementation has been removed; world interactions are handled by Babylon picking and the shared gameplay systems.
 
 ## Migration sequence
 
@@ -50,4 +50,4 @@ The first commit establishes the renderer lifecycle and a minimal scene only. It
 
 ## Updated visual target (2026-12-16)
 
-The approved reference is documented in `docs/ART-DIRECTION-FREEDOM-ARENA.md`. The initial isometric camera direction is superseded by a third-person follow camera. This change affects presentation only: the existing legacy 60 × 40 grid and gameplay modules remain authoritative until the 64 × 64 kernel is integrated through a versioned adapter.
+The approved reference is documented in `docs/ART-DIRECTION-FREEDOM-ARENA.md`. The initial isometric camera direction is superseded by a third-person follow camera. This change affects presentation only: integer world coordinates remain an internal simulation contract for movement, collision, pathfinding and persistence. They are not rendered as a 2D tilemap or visible grid.
