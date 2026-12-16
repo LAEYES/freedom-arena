@@ -296,6 +296,9 @@ $invalidTextToImageCases = [
     ['ai_model' => 'nano-banana', 'prompt' => 'A character', 'remove_background' => true],
     ['ai_model' => 'nano-banana', 'prompt' => 'A character', 'generate_multi_view' => 'true'],
     ['ai_model' => 'nano-banana', 'prompt' => 'A character', 'pose_mode' => 'upright'],
+    ['ai_model' => 'nano-banana', 'prompt' => 'A character', 'background' => null],
+    ['ai_model' => 'nano-banana', 'prompt' => 'A character', 'aspect_ratio' => null],
+    ['ai_model' => 'nano-banana', 'prompt' => 'A character', 'pose_mode' => null],
 ];
 foreach ($invalidTextToImageCases as $index => $candidate) {
     $rejected = false;
