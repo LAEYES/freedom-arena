@@ -38,8 +38,8 @@ type Props = {
   onSignalSelect: (signal: Signal) => void;
 };
 
-const WIDTH = 60;
-const HEIGHT = 40;
+const WIDTH = 64;
+const HEIGHT = 64;
 
 type BiomeStyle = {
   ground: Color3;
