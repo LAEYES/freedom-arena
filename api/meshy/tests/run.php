@@ -147,6 +147,41 @@ check(
     'Retexture N1 multi-view image input accepted'
 );
 
+$validRigging = RiggingRequestValidator::validate([
+    'input_task_id' => 'succeeded_character_task',
+    'animation_type' => 'biped',
+    'height_meters' => 1.8,
+    'skeleton_template' => 'mixamo',
+    'include_fingers' => true,
+]);
+check($validRigging['skeleton_template'] === 'mixamo', 'valid v2 biped Rigging request accepted');
+check(
+    RiggingRequestValidator::validate([
+        'model_url' => 'https://cdn.example.test/creature.glb',
+        'animation_type' => 'quadruped',
+        'height_meters' => 0,
+    ])['animation_type'] === 'quadruped',
+    'valid v2 quadruped Rigging request accepted'
+);
+$invalidRiggingCases = [
+    [],
+    ['input_task_id' => 'task', 'model_url' => 'https://cdn.example.test/model.glb'],
+    ['model_url' => 'https://cdn.example.test/model.glb', 'height_meters' => -1],
+    ['model_url' => 'https://cdn.example.test/model.glb', 'height_meters' => '1.7'],
+    ['model_url' => 'https://cdn.example.test/model.glb', 'animation_type' => 'bird'],
+    ['model_url' => 'https://cdn.example.test/model.glb', 'animation_type' => 'quadruped', 'skeleton_template' => 'mixamo'],
+    ['model_url' => 'https://cdn.example.test/model.glb', 'animation_type' => 'quadruped', 'include_fingers' => true],
+    ['model_url' => 'https://cdn.example.test/model.glb', 'skeleton_template' => 'unknown'],
+    ['model_url' => 'https://cdn.example.test/model.obj'],
+    ['model_url' => 'https://cdn.example.test/model.glb', 'texture_image_url' => 'legacy.png'],
+    ['model_url' => 'https://cdn.example.test/model.glb', 'include_fingers' => 'true'],
+];
+foreach ($invalidRiggingCases as $index => $candidate) {
+    $rejected = false;
+    try { RiggingRequestValidator::validate($candidate); }
+    catch (InvalidArgumentException) { $rejected = true; }
+    check($rejected, 'invalid v2 Rigging request rejected #' . $index);
+}
 $validAdminToken = str_repeat('a', 48);
 check(!MeshyAdminAuth::isAuthorized(null, $validAdminToken), 'missing admin token rejected');
 check(!MeshyAdminAuth::isAuthorized($validAdminToken, null), 'missing server secret rejected');
@@ -183,6 +218,11 @@ $v1->createTask('retexture', ['model_url' => 'https://example.test/model.glb', '
 check(str_contains($requests[7]['url'], '/openapi/v1/retexture'), 'v1 Retexture create route');
 $v2->createTask('retexture', ['model_url' => 'https://example.test/model.glb', 'texture_prompt' => 'bronze', 'texture_model' => 'meshy-7']);
 check(str_contains($requests[8]['url'], '/openapi/v2/retexture'), 'v2 Retexture create route');
+$v1->createTask('rigging', ['model_url' => 'https://example.test/model.glb']);
+check(str_contains($requests[9]['url'], '/openapi/v1/rigging'), 'v1 Rigging create route');
+$v2->createTask('rigging', ['model_url' => 'https://example.test/model.glb']);
+check(str_contains($requests[10]['url'], '/openapi/v2/rigging'), 'v2 Rigging create route');
+
 
 
 
@@ -220,4 +260,4 @@ try {
     @rmdir($dir);
 }
 
-echo "PASS: Meshy bootstrap, HTTPS transport guard, admin auth gate, Image-to-3D, Multi-Image-to-3D and Retexture v2 validation, v1/v2 routes, normalization, webhook versioning, JSON persistence\n";
+echo "PASS: Meshy bootstrap, HTTPS transport guard, admin auth gate, Image-to-3D, Multi-Image-to-3D, Retexture and Rigging v2 validation, v1/v2 routes, normalization, webhook versioning, JSON persistence\n";
