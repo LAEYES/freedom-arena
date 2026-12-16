@@ -18,6 +18,36 @@ try { $transportGuard('GET', 'https://example.test/openapi/v2/tasks', [], null);
 catch (InvalidArgumentException) { $hostRejected = true; }
 check($hostRejected, 'transport rejects non-Meshy hosts before network access');
 
+$validImageRequest = ImageTo3DRequestValidator::validate([
+    'image_url' => 'https://cdn.example.test/asset.png',
+    'ai_model' => 'meshy-7.5',
+    'should_texture' => true,
+    'texture_model' => 'meshy-7',
+    'target_formats' => ['glb', 'fbx'],
+]);
+check($validImageRequest['ai_model'] === 'meshy-7.5', 'valid v2 Image-to-3D request accepted');
+
+$invalidImageCases = [
+    ['image_url' => 'https://cdn.example.test/a.png', 'model_type' => 'standard'],
+    ['image_url' => 'https://cdn.example.test/a.png', 'hd_texture' => true],
+    ['image_url' => 'https://cdn.example.test/a.png', 'alpha_thumbnail' => true],
+    ['image_url' => 'https://cdn.example.test/a.png', 'should_texture' => true],
+    ['image_url' => 'https://cdn.example.test/a.png', 'should_texture' => false, 'enable_pbr' => true],
+    ['image_url' => 'https://cdn.example.test/a.png', 'should_texture' => true, 'texture_model' => 'meshy-7', 'texture_prompt' => 'stone', 'texture_image_url' => 'https://cdn.example.test/style.png'],
+    ['image_url' => 'https://cdn.example.test/a.png', 'auto_polycount' => true, 'target_polycount' => 1000],
+    ['image_url' => 'https://cdn.example.test/a.png', 'thumbnail_resolution' => 768],
+];
+foreach ($invalidImageCases as $index => $candidate) {
+    $rejected = false;
+    try { ImageTo3DRequestValidator::validate($candidate); }
+    catch (InvalidArgumentException) { $rejected = true; }
+    check($rejected, 'invalid v2 Image-to-3D request rejected #' . $index);
+}
+check(
+    ImageTo3DRequestValidator::validate(['input_task_id' => 'source_task', 'should_texture' => false])['input_task_id'] === 'source_task',
+    'input_task_id with untextured output accepted'
+);
+
 $validAdminToken = str_repeat('a', 48);
 check(!MeshyAdminAuth::isAuthorized(null, $validAdminToken), 'missing admin token rejected');
 check(!MeshyAdminAuth::isAuthorized($validAdminToken, null), 'missing server secret rejected');
@@ -37,13 +67,15 @@ check(str_contains($requests[0]['url'], '/openapi/v1/image-to-3d'), 'v1 default 
 check($v1->configuredVersion() === 'v1', 'v1 remains default');
 
 $v2 = new MeshyClient('test-key', 'v2', $transport, 'https://mesh.test');
+$v2->createTask('image-to-3d', ['image_url' => 'https://example.test/a.png', 'should_texture' => false]);
+check(str_contains($requests[1]['url'], '/openapi/v2/image-to-3d'), 'v2 Image-to-3D create route');
 $v2->getTask('image-to-3d', 'task_123');
-check(str_contains($requests[1]['url'], '/openapi/v2/tasks/task_123'), 'v2 unified task read route');
+check(str_contains($requests[2]['url'], '/openapi/v2/tasks/task_123'), 'v2 unified task read route');
 
 $v1->createTask('text-to-3d', ['prompt' => 'fixture']);
-check(str_contains($requests[2]['url'], '/openapi/v2/text-to-3d'), 'text-to-3d create remains v2');
+check(str_contains($requests[3]['url'], '/openapi/v2/text-to-3d'), 'text-to-3d create remains v2');
 $v2->createTask('task', ['prompt' => 'fixture'], true);
-check(str_contains($requests[3]['url'], '/openapi/v1/task'), 'Creative Lab remains v1');
+check(str_contains($requests[4]['url'], '/openapi/v1/task'), 'Creative Lab remains v1');
 
 check(MeshyClient::taskIdFromCreateResponse(['result' => 'legacy-id'], 'image-to-3d', 'v1') === 'legacy-id', 'v1 create ID extraction');
 check(MeshyClient::taskIdFromCreateResponse(['id' => 'new-id'], 'image-to-3d', 'v2') === 'new-id', 'v2 create ID extraction');
@@ -79,4 +111,4 @@ try {
     @rmdir($dir);
 }
 
-echo "PASS: Meshy bootstrap, HTTPS transport guard, admin auth gate, v1/v2 routes, normalization, webhook versioning, JSON persistence\n";
+echo "PASS: Meshy bootstrap, HTTPS transport guard, admin auth gate, Image-to-3D v2 validation, v1/v2 routes, normalization, webhook versioning, JSON persistence\n";
