@@ -13,6 +13,7 @@ final class ImageTo3DRequestValidator
         'topology', 'target_polycount', 'auto_polycount', 'should_texture',
         'texture_model', 'texture_prompt', 'texture_image_url',
         'texture_resolution', 'enable_pbr', 'target_formats', 'pose_mode',
+        'image_enhancement', 'remove_lighting', 'moderation',
         'auto_size', 'origin_at', 'multi_view_thumbnails',
         'thumbnail_resolution', 'add_low_poly', 'low_poly_detail',
         'low_poly_target_formats',
@@ -32,7 +33,8 @@ final class ImageTo3DRequestValidator
         foreach ([
             'should_remesh', 'save_pre_remeshed_model', 'auto_polycount',
             'should_texture', 'enable_pbr', 'auto_size',
-            'multi_view_thumbnails', 'add_low_poly',
+            'multi_view_thumbnails', 'add_low_poly', 'image_enhancement',
+            'remove_lighting', 'moderation',
         ] as $key) {
             if (array_key_exists($key, $payload) && !is_bool($payload[$key])) {
                 throw new InvalidArgumentException($key . ' must be a boolean.');
@@ -116,13 +118,21 @@ final class ImageTo3DRequestValidator
             && !in_array($aiModel, ['latest', 'meshy-standard-latest', 'meshy-7.5', 'meshy-7.1'], true)) {
             throw new InvalidArgumentException('geometry_resolution 2k/4k requires a supported Meshy 7 standard model.');
         }
+        if (($payload['topology'] ?? 'triangle') === 'quad'
+            && in_array($aiModel, ['meshy-t2', 'meshy-t2.5', 'meshy-smart-topology-latest'], true)) {
+            throw new InvalidArgumentException('The selected Smart Topology model only produces triangles.');
+        }
+        if (($payload['topology'] ?? null) === 'quad' && $textureModel === 'meshy-n1'
+            && (($aiModel === 'meshy-t3-preview') || ($payload['should_remesh'] ?? false) === true)) {
+            throw new InvalidArgumentException('meshy-n1 does not support quad topology in this configuration.');
+        }
         if (($payload['auto_polycount'] ?? false) === true
             && !in_array($aiModel, ['meshy-t2.5', 'meshy-t3-preview', 'meshy-smart-topology-latest'], true)) {
             throw new InvalidArgumentException('auto_polycount requires a supported Smart Topology model.');
         }
         if (($payload['add_low_poly'] ?? false) === true) {
-            if (!in_array($aiModel, ['latest', 'meshy-standard-latest', 'meshy-7.5'], true)) {
-                throw new InvalidArgumentException('add_low_poly requires Meshy 7.5.');
+            if ($aiModel !== 'meshy-7.5') {
+                throw new InvalidArgumentException('add_low_poly requires ai_model meshy-7.5.');
             }
             if ($texturingEnabled && $textureModel !== 'meshy-7') {
                 throw new InvalidArgumentException('add_low_poly with texturing requires texture_model meshy-7.');
