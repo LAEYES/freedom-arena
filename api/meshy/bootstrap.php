@@ -8,4 +8,5 @@ declare(strict_types=1);
 require_once __DIR__ . '/AdminAuth.php';
 require_once __DIR__ . '/JsonTaskStore.php';
 require_once __DIR__ . '/MeshyClient.php';
+require_once __DIR__ . '/MeshyCurlTransport.php';
 require_once __DIR__ . '/MeshyTaskNormalizer.php';
