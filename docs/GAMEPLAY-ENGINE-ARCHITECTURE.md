@@ -4,7 +4,7 @@
 
 This document introduces a deterministic simulation kernel as the single authority for a playable world slice. It does not silently replace the existing React application, player-save schema, Supabase contracts, Meshy services, or Babylon renderer. Those systems remain behind adapters until their behavior is migrated and verified.
 
-The new kernel defines a 64 × 64 logical grid. The currently deployed legacy world remains 60 × 40; migration must therefore be explicit and versioned. Existing player saves are not rewritten by this module.
+The active world now uses the deterministic WorldGenerator V2 on a 64 × 64 playable window backed by 16 × 16 chunks. Legacy 60 × 40 coordinates are accepted only at the save-import boundary and converted once with a centered offset of (+2, +12). The migrated player state is tagged with world schema version 2; new saves use the V2 storage key. The legacy runtime map and coordinate adapter are retired.
 
 ## Runtime boundaries
 
@@ -33,7 +33,7 @@ Every successful command increments the simulation tick exactly once and returns
 
 ## Required next integration gates
 
-1. Adapter tests between legacy PlayerState and kernel snapshots; no destructive save migration.
+1. Keep versioned, idempotent legacy save conversion at the persistence boundary; never rewrite inventory, progression, buildings or visited discoveries.
 2. Babylon scene adapter driven by kernel world/entity state, with picking translated into commands.
 3. Animation state machine for idle, locomotion, attack, hit, defeat and interaction; animation must never change simulation outcomes.
 4. Server-authoritative command validation and transaction persistence before enabling competitive multiplayer or valuable player markets.
