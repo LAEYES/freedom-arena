@@ -1,0 +1,28 @@
+# Meshy API adapter (isolated)
+
+This directory contains the first isolated Meshy v1/v2 building blocks:
+
+- \`JsonTaskStore.php\`: JSON task and webhook-event persistence.
+- \`MeshyClient.php\`: version-aware route selection with an injected HTTP transport.
+- \`MeshyTaskNormalizer.php\`: conservative v1/v2 task-envelope normalization.
+
+## Configuration contract
+
+- \`MESHY_API_VERSION\` defaults to \`v1\`; supported values are \`v1\` and \`v2\`.
+- \`MESHY_API_KEY\` is server-side only.
+- \`MESHY_STORAGE_DIR\` must be an absolute writable directory outside \`public_html\`.
+- Creative Lab remains pinned to v1.
+- Text-to-3D creation and task reads use v2 even while the general default remains v1.
+- The HTTP transport is injected explicitly. This directory does not enable live requests by itself.
+
+Example private storage location (adjust to the hosting account):
+
+\`\`\`text
+/home/ACCOUNT/private/freedom-arena/meshy
+\`\`\`
+
+## Current limits
+
+This is not yet wired into \`api/index.php\`. Endpoint allowlisting, per-family request-parameter migration, webhook authentication/signature verification, event dispatch, fixture coverage for every task family, and production configuration remain outstanding.
+
+Do not expose \`MESHY_API_KEY\` to browser code. Do not place task/event JSON storage under the public web root. Keep v1 as the default until a separately validated cutover.
