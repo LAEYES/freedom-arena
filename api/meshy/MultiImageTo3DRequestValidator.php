@@ -49,8 +49,8 @@ final class MultiImageTo3DRequestValidator
             }
         }
         foreach ([
-            'input_task_id', 'ai_model', 'geometry_resolution', 'texture_model',
-            'texture_prompt', 'texture_image_url', 'topology', 'pose_mode',
+            'input_task_id', 'ai_model', 'geometry_resolution',
+            'topology', 'pose_mode',
             'origin_at', 'low_poly_detail',
         ] as $key) {
             if (array_key_exists($key, $payload) && !is_string($payload[$key])) {
@@ -61,6 +61,7 @@ final class MultiImageTo3DRequestValidator
             throw new InvalidArgumentException('input_task_id must not be empty.');
         }
 
+        if (($payload['should_texture'] ?? true) === true) {
         foreach (['texture_image_urls'] as $key) {
             if (array_key_exists($key, $payload)) {
                 if (!is_array($payload[$key]) || !array_is_list($payload[$key])
@@ -74,7 +75,8 @@ final class MultiImageTo3DRequestValidator
                 }
             }
         }
-        if (isset($payload['texture_prompt']) && strlen($payload['texture_prompt']) > 800) {
+        }
+        if (($payload['should_texture'] ?? true) === true && isset($payload['texture_prompt']) && strlen($payload['texture_prompt']) > 800) {
             throw new InvalidArgumentException('texture_prompt must not exceed 800 characters.');
         }
 
@@ -95,10 +97,10 @@ final class MultiImageTo3DRequestValidator
                 throw new InvalidArgumentException('geometry_resolution is not supported by the selected ai_model.');
             }
         }
-        if (isset($payload['texture_model']) && !in_array($payload['texture_model'], ['meshy-7', 'meshy-n1'], true)) {
+        if (($payload['should_texture'] ?? true) === true && isset($payload['texture_model']) && !in_array($payload['texture_model'], ['meshy-7', 'meshy-n1'], true)) {
             throw new InvalidArgumentException('Multi-Image-to-3D texture_model must be meshy-7 or meshy-n1.');
         }
-        if (isset($payload['texture_resolution']) && !in_array($payload['texture_resolution'], ['2k', '4k', '8k'], true)) {
+        if (($payload['should_texture'] ?? true) === true && isset($payload['texture_resolution']) && !in_array($payload['texture_resolution'], ['2k', '4k', '8k'], true)) {
             throw new InvalidArgumentException('texture_resolution must be 2k, 4k, or 8k.');
         }
         if (isset($payload['topology']) && !in_array($payload['topology'], ['triangle', 'quad'], true)) {
@@ -146,6 +148,13 @@ final class MultiImageTo3DRequestValidator
 
         $texturing = ($payload['should_texture'] ?? true) === true;
         $textureModel = $payload['texture_model'] ?? null;
+        if ($texturing) {
+            foreach (['texture_model', 'texture_prompt', 'texture_image_url'] as $key) {
+                if (array_key_exists($key, $payload) && !is_string($payload[$key])) {
+                    throw new InvalidArgumentException($key . ' must be a string.');
+                }
+            }
+        }
         if ($texturing && $textureModel === null) {
             throw new InvalidArgumentException('texture_model is required when should_texture is true.');
         }
@@ -191,9 +200,6 @@ final class MultiImageTo3DRequestValidator
             throw new InvalidArgumentException('low_poly_detail and low_poly_target_formats require add_low_poly=true.');
         }
 
-        if ($aiModel === 'meshy-6-lite' && array_key_exists('image_enhancement', $payload)) {
-            // The API documents this option as ignored for 6-lite; preserve the supplied payload.
-        }
         return $payload;
     }
 }
