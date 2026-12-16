@@ -15,7 +15,7 @@ This directory contains the first isolated Meshy v1/v2 building blocks:
 - \`MESHY_STORAGE_DIR\` must be an absolute writable directory outside \`public_html\`.
 - Creative Lab remains pinned to v1.
 - Text-to-3D creation and task reads use v2 even while the general default remains v1.
-- The HTTP transport is injected explicitly. No live HTTP transport is enabled by the bootstrap.
+- The bootstrap performs no network, filesystem, or database operation. The API entry point constructs the cURL transport only after the Meshy admin token is accepted.
 
 Example private storage location (adjust to the hosting account):
 
@@ -25,6 +25,6 @@ Example private storage location (adjust to the hosting account):
 
 ## Current limits
 
-The classes are loaded by the Hostinger API entry point but no Meshy HTTP endpoint is exposed and no outbound request is made. The admin token gate protects read-only routes `GET /api/meshy/tasks` and `GET /api/meshy/tasks/{id}`. They always use the unified v2 task-read endpoints, independent of the configured create API default. List filters are limited to `type`, `page_num`, `page_size`, and `sort_by`. No create, delete, stream, balance, or usage route is exposed. Per-family create endpoint allowlisting and parameter migration, documented webhook authentication/signature verification, event dispatch, fixture coverage for every task family, and production configuration remain outstanding. Run `php api/meshy/tests/run.php` on the target PHP runtime before deployment. The Meshy migration reference supplied for this project documents the webhook version header but does not specify a sender-authentication signature; do not treat that header as authentication.
+The admin token gate protects read-only routes `GET /api/meshy/tasks` and `GET /api/meshy/tasks/{id}`. They always use the unified v2 task-read endpoints, independent of the configured create API default. List filters are limited to `type`, `page_num`, `page_size`, and `sort_by`. No create, delete, stream, balance, or usage route is exposed. Per-family create endpoint allowlisting and parameter migration, documented webhook authentication/signature verification, event dispatch, fixture coverage for every task family, and production configuration remain outstanding. Run `php api/meshy/tests/run.php` on the target PHP runtime before deployment. The Meshy migration reference supplied for this project documents the webhook version header but does not specify a sender-authentication signature; do not treat that header as authentication.
 
 Do not expose \`MESHY_API_KEY\` to browser code. Do not place task/event JSON storage under the public web root. Keep v1 as the default until a separately validated cutover.
