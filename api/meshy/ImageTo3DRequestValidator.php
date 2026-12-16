@@ -122,7 +122,8 @@ final class ImageTo3DRequestValidator
             && in_array($aiModel, ['meshy-t2', 'meshy-t2.5', 'meshy-smart-topology-latest'], true)) {
             throw new InvalidArgumentException('The selected Smart Topology model only produces triangles.');
         }
-        if (($payload['topology'] ?? null) === 'quad' && $textureModel === 'meshy-n1'
+        $effectiveTopology = $payload['topology'] ?? ($aiModel === 'meshy-t3-preview' ? 'quad' : 'triangle');
+        if ($effectiveTopology === 'quad' && $textureModel === 'meshy-n1'
             && (($aiModel === 'meshy-t3-preview') || ($payload['should_remesh'] ?? false) === true)) {
             throw new InvalidArgumentException('meshy-n1 does not support quad topology in this configuration.');
         }
