@@ -57,6 +57,30 @@ describe('Freedom Arena simulation kernel', () => {
     expect(result.state.player.coins).toBeLessThan(state.player.coins);
   });
 
+  it('gathers an adjacent node and awards deterministic XP', () => {
+    const base = createGameState(101);
+    const node = { ...base.resources[0], position: { x: base.player.position.x + 1, y: base.player.position.y } };
+    const state = { ...base, resources: [node] };
+    const result = dispatchCommand(state, { type: 'gather', nodeId: node.id });
+    expect(result.accepted).toBe(true);
+    if (!result.accepted) return;
+    expect(result.state.player.inventory[node.itemId]).toBeGreaterThan(0);
+    expect(result.state.player.xp).toBe(5);
+    expect(result.state.tick).toBe(1);
+  });
+
+  it('resolves a melee exchange and removes a defeated enemy', () => {
+    const base = createGameState(102);
+    const enemy = { ...base.enemies[0], position: { x: base.player.position.x + 1, y: base.player.position.y }, hp: 10, maxHp: 10 };
+    const state = { ...base, enemies: [enemy] };
+    const result = dispatchCommand(state, { type: 'attack', enemyId: enemy.id });
+    expect(result.accepted).toBe(true);
+    if (!result.accepted) return;
+    expect(result.state.enemies).toHaveLength(0);
+    expect(result.state.player.xp).toBe(enemy.xpReward);
+    expect(result.events.some(event => event.type === 'enemy-defeated')).toBe(true);
+  });
+
   it('does not permit crafting when materials are missing', () => {
     const state = createGameState(17);
     const result = dispatchCommand(state, { type: 'craft', recipeId: 'field_blade' });
