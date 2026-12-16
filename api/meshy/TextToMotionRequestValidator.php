@@ -15,7 +15,8 @@ final class TextToMotionRequestValidator
             throw new InvalidArgumentException('prompt is required and must be a string.');
         }
         $prompt = trim($payload['prompt']);
-        if ($prompt === '' || mb_strlen($prompt, 'UTF-8') > 400) {
+        $characterCount = preg_match_all('/./us', $prompt);
+        if ($prompt === '' || $characterCount === false || $characterCount > 400) {
             throw new InvalidArgumentException('prompt must contain between 1 and 400 characters.');
         }
         $payload['prompt'] = $prompt;
