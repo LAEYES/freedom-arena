@@ -46,8 +46,14 @@ describe('ZoneRuntimeManager', () => {
     zones.activate('zone-a');
     const before = zones.activeEvents('zone-a');
     expect(before).toEqual([]);
-    zones.advance('zone-a', 1000);
-    expect(zones.activeEvents('zone-a').length).toBeGreaterThan(0);
+    // The seed-derived event offset varies from 0 to 239 ticks.
+    // Advance deterministically until the first scheduled event window.
+    let foundEvent = false;
+    for (let tick = 0; tick < 1400 && !foundEvent; tick += 1) {
+      zones.advance('zone-a');
+      foundEvent = zones.activeEvents('zone-a').length > 0;
+    }
+    expect(foundEvent).toBe(true);
   });
 
   it('rejects invalid lifecycle transitions and deactivation with attached players', () => {
