@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useState } from 'react';
+import { StrictMode, useEffect, useRef, useState } from 'react';
 import { loadPlayerApi, savePlayerApi } from './lib/api';
 import { joinZonePresence, updateZonePresence, type ZonePresence } from './lib/realtime';
 import { createRoot } from 'react-dom/client';
@@ -127,7 +127,7 @@ function App() {
         if (interaction) {
           setPoiMessage('POI reached: ' + interaction.name);
           setPoiAction(interaction.action);
-          const modifiers = getZoneDynamicModifiers(currentZone, currentPlayer.worldThreat, currentPlayer.worldResources, currentPlayer.factionStates.find(f => f.faction === player.faction)?.influence ?? 100);
+          const modifiers = getZoneDynamicModifiers(currentZone, currentPlayer.worldThreat, currentPlayer.worldResources, currentPlayer.factionStates.find((f: { faction: Faction; influence: number }) => f.faction === player.faction)?.influence ?? 100);
           const next = applyPoiReward(currentPlayer, interaction.action, { resourceYield: modifiers.resourceYield, encounterChance: modifiers.encounterChance }, currentZone.id + ':' + poi.index);
           update(next);
           setScenario(generateScenario(currentZone, next.level, next.explorationCount));
