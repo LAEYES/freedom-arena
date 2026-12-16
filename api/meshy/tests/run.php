@@ -1,0 +1,65 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/../bootstrap.php';
+
+function check(bool $condition, string $message): void
+{
+    if (!$condition) throw new RuntimeException('FAIL: ' . $message);
+}
+
+$requests = [];
+$transport = static function (string $method, string $url, array $headers, ?string $body) use (&$requests): array {
+    $requests[] = compact('method', 'url', 'headers', 'body');
+    return ['status' => 200, 'headers' => ['content-type' => 'application/json'], 'body' => ['ok' => true]];
+};
+
+$v1 = new MeshyClient('test-key', 'v1', $transport, 'https://mesh.test');
+$v1->createTask('image-to-3d', ['image_url' => 'https://example.test/a.png']);
+check(str_contains($requests[0]['url'], '/openapi/v1/image-to-3d'), 'v1 default create route');
+check($v1->configuredVersion() === 'v1', 'v1 remains default');
+
+$v2 = new MeshyClient('test-key', 'v2', $transport, 'https://mesh.test');
+$v2->getTask('image-to-3d', 'task_123');
+check(str_contains($requests[1]['url'], '/openapi/v2/tasks/task_123'), 'v2 unified task read route');
+
+$v1->createTask('text-to-3d', ['prompt' => 'fixture']);
+check(str_contains($requests[2]['url'], '/openapi/v2/text-to-3d'), 'text-to-3d create remains v2');
+$v2->createTask('task', ['prompt' => 'fixture'], true);
+check(str_contains($requests[3]['url'], '/openapi/v1/task'), 'Creative Lab remains v1');
+
+check(MeshyClient::taskIdFromCreateResponse(['result' => 'legacy-id'], 'image-to-3d', 'v1') === 'legacy-id', 'v1 create ID extraction');
+check(MeshyClient::taskIdFromCreateResponse(['id' => 'new-id'], 'image-to-3d', 'v2') === 'new-id', 'v2 create ID extraction');
+
+$v1Task = MeshyTaskNormalizer::normalizeTask(['id'=>'old','model_url'=>'https://cdn.test/model.glb'], 'v1');
+check($v1Task['output']['model_urls']['glb'] === 'https://cdn.test/model.glb', 'v1 output normalization');
+check($v1Task['raw']['id'] === 'old', 'raw v1 payload preserved');
+$v2Task = MeshyTaskNormalizer::normalizeTask(['id'=>'new','status'=>'SUCCEEDED','output'=>[]], 'v2');
+check($v2Task['source_version'] === 'v2' && $v2Task['raw']['id'] === 'new', 'v2 task normalization');
+$list = MeshyTaskNormalizer::normalizeList(['data'=>[['id'=>'one']], 'has_more'=>true], 'v2');
+check(count($list['data']) === 1 && $list['has_more'] === true, 'v2 list pagination preserved');
+check(MeshyTaskNormalizer::webhookVersion([], false) === 'v1', 'legacy webhook defaults to v1');
+check(MeshyTaskNormalizer::webhookVersion(['Meshy-Webhook-Version'=>'v2']) === 'v2', 'webhook version header recognized');
+
+$dir = sys_get_temp_dir() . '/meshy-test-' . bin2hex(random_bytes(5));
+try {
+    $store = new JsonTaskStore($dir);
+    $store->putTask('task_1', 'v2', ['id'=>'task_1']);
+    check(($store->getTask('task_1')['api_version'] ?? null) === 'v2', 'task stored with API version');
+    $store->appendWebhookEvent('event_1', 'v1', ['id'=>'event_1']);
+    check(is_file($dir . '/events/event_1.json'), 'webhook event persisted');
+    $duplicateRejected = false;
+    try { $store->appendWebhookEvent('event_1', 'v1', ['id'=>'event_1']); }
+    catch (RuntimeException) { $duplicateRejected = true; }
+    check($duplicateRejected, 'duplicate webhook event rejected');
+} finally {
+    foreach (glob($dir . '/{tasks,events}/*', GLOB_BRACE) ?: [] as $file) @unlink($file);
+    foreach (glob($dir . '/{tasks,events}/*', GLOB_BRACE) ?: [] as $file) @unlink($file);
+    foreach (['tasks','events'] as $sub) {
+        foreach (glob($dir . '/' . $sub . '/*') ?: [] as $file) @unlink($file);
+        @rmdir($dir . '/' . $sub);
+    }
+    @rmdir($dir);
+}
+
+echo "PASS: Meshy bootstrap, v1/v2 routes, normalization, webhook versioning, JSON persistence\n";
