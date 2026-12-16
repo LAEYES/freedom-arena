@@ -51,7 +51,7 @@ describe('WorldInstanceManager', () => {
     const zoneId = createRunningWorld(manager);
     manager.attachPlayer('world-1', zoneId, 'p1');
     expect(manager.beginDrain('world-1').state).toBe('DRAINING');
-    expect(manager.attachPlayer('world-1', zoneId, 'p2')).toThrow();
+    expect(() => manager.attachPlayer('world-1', zoneId, 'p2')).toThrow();
     expect(manager.detachPlayer('p1')).toBe(true);
     expect(manager.get('world-1')?.state).toBe('STOPPED');
     expect(manager.getZone(zoneId)?.state).toBe('STOPPED');
