@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/meshy/bootstrap.php';
 
 function respond(array $data, int $status = 200): never {
     http_response_code($status);
