@@ -160,6 +160,7 @@ function App() {
       if (cancelled) return;
       if (api.player) {
         savePlayer(api.player);
+        void savePlayerApi(api.player);
         setPlayer(api.player);
         setWorldTile(api.player.worldTile);
         return;
