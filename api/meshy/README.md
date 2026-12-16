@@ -32,7 +32,8 @@ All routes below are server-to-server and require `X-Meshy-Admin-Token`.
 | `GET /api/meshy/tasks` | List tasks using `GET /openapi/v2/tasks`; accepts `type`, `page_num`, `page_size`, `sort_by`. |
 | `GET /api/meshy/tasks/{id}` | Read a task using `GET /openapi/v2/tasks/{id}`. |
 | `GET /api/meshy/animations/library` | Read the v2 animation catalogue; supports `search`, `category`, `sub_category`, and comma-separated `action_ids` (up to 200). |
-| `POST /api/meshy/tasks/image-to-3d` | Create an Image-to-3D task using the configured create version. |\n| `POST /api/meshy/tasks/text-to-image` | Create a Text-to-Image task using the configured create version. |
+| `POST /api/meshy/tasks/image-to-3d` | Create an Image-to-3D task using the configured create version. |
+| `POST /api/meshy/tasks/text-to-image` | Create a Text-to-Image task using the configured create version. |
 | `POST /api/meshy/tasks/text-to-motion` | Create a Text-to-Motion task; defaults to `mode: swift` for EU availability. |
 | `POST /api/meshy/tasks/video-to-motion` | Create a Video-to-Motion task from a public HTTP(S) video URL or base64 video data URI. |
 | `POST /api/meshy/tasks/multi-image-to-3d` | Create a Multi-Image-to-3D task using the configured create version. |
