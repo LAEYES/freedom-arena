@@ -9,5 +9,6 @@ require_once __DIR__ . '/AdminAuth.php';
 require_once __DIR__ . '/ImageTo3DRequestValidator.php';
 require_once __DIR__ . '/JsonTaskStore.php';
 require_once __DIR__ . '/MeshyClient.php';
+require_once __DIR__ . '/MultiImageTo3DRequestValidator.php';
 require_once __DIR__ . '/MeshyCurlTransport.php';
 require_once __DIR__ . '/MeshyTaskNormalizer.php';
