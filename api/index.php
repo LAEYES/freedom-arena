@@ -33,6 +33,62 @@ $base = rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? '/api/index.php'), '/');
 $route = '/' . ltrim(substr($path, strlen($base)), '/');
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
+// Meshy task reads are server-to-server only and use the unified v2 read API.
+if (str_starts_with($route, '/meshy/')) {
+    if ($method !== 'GET') respond(['error' => 'method_not_allowed'], 405);
+    if (!MeshyAdminAuth::fromServer()) respond(['error' => 'unauthorized'], 401);
+
+    $apiKey = getenv('MESHY_API_KEY');
+    if (!is_string($apiKey) || $apiKey === '') respond(['error' => 'meshy_not_configured'], 503);
+
+    $client = new MeshyClient($apiKey, 'v2', new MeshyCurlTransport());
+    try {
+        if ($route === '/meshy/tasks') {
+            $query = [];
+            if (isset($_GET['type'])) {
+                $type = (string)$_GET['type'];
+                if (!preg_match('/^[a-z0-9-]{1,64}$/', $type)) respond(['error' => 'invalid_type'], 400);
+                $query['type'] = $type;
+            }
+            foreach (['page_num' => [1, 255], 'page_size' => [1, 255]] as $key => [$min, $max]) {
+                if (isset($_GET[$key])) {
+                    $value = filter_var($_GET[$key], FILTER_VALIDATE_INT);
+                    if ($value === false || $value < $min || $value > $max) respond(['error' => 'invalid_' . $key], 400);
+                    $query[$key] = $value;
+                }
+            }
+            if (isset($_GET['sort_by'])) {
+                $sort = (string)$_GET['sort_by'];
+                if (!in_array($sort, ['-created_at', '+created_at'], true)) respond(['error' => 'invalid_sort_by'], 400);
+                $query['sort_by'] = $sort;
+            }
+            $upstream = $client->listTasks('tasks', $query);
+            if (($upstream['status'] ?? 0) >= 200 && ($upstream['status'] ?? 0) < 300) {
+                $body = is_array($upstream['body'] ?? null) ? MeshyTaskNormalizer::normalizeList($upstream['body'], 'v2') : ['data' => [], 'has_more' => false];
+            } else {
+                $body = ['error' => 'meshy_upstream_error', 'details' => $upstream['body'] ?? null];
+            }
+        } elseif (preg_match('#^/meshy/tasks/([A-Za-z0-9_-]{1,128})$#D', $route, $match)) {
+            $upstream = $client->getTask('tasks', $match[1]);
+            if (($upstream['status'] ?? 0) >= 200 && ($upstream['status'] ?? 0) < 300) {
+                if (!is_array($upstream['body'] ?? null)) respond(['error' => 'invalid_meshy_response'], 502);
+                $body = MeshyTaskNormalizer::normalizeTask($upstream['body'], 'v2');
+            } else {
+                $body = ['error' => 'meshy_upstream_error', 'details' => $upstream['body'] ?? null];
+            }
+        } else {
+            respond(['error' => 'not_found'], 404);
+        }
+        $status = (int)($upstream['status'] ?? 502);
+        if (isset($upstream['headers']['retry-after'])) header('Retry-After: ' . $upstream['headers']['retry-after']);
+        respond($body, $status);
+    } catch (InvalidArgumentException $e) {
+        respond(['error' => 'invalid_meshy_request'], 400);
+    } catch (Throwable $e) {
+        respond(['error' => 'meshy_unavailable'], 502);
+    }
+}
+
 if ($route === '/health' && $method === 'GET') {
     try {
         db()->query('SELECT 1');
