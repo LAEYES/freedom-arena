@@ -438,6 +438,8 @@ check(str_contains($requests[25]['url'], '/openapi/v2/video-to-motion'), 'v2 Vid
 
 check(MeshyClient::taskIdFromCreateResponse(['result' => 'legacy-id'], 'image-to-3d', 'v1') === 'legacy-id', 'v1 create ID extraction');
 check(MeshyClient::taskIdFromCreateResponse(['id' => 'new-id'], 'image-to-3d', 'v2') === 'new-id', 'v2 create ID extraction');
+check(MeshyClient::taskIdFromCreateResponse(['result' => 'text-motion-v1'], 'text-to-motion', 'v1') === 'text-motion-v1', 'v1 Text-to-Motion create ID extraction');
+check(MeshyClient::taskIdFromCreateResponse(['id' => 'video-motion-v2'], 'video-to-motion', 'v2') === 'video-motion-v2', 'v2 Video-to-Motion create ID extraction');
 
 $v1Task = MeshyTaskNormalizer::normalizeTask(['id'=>'old','model_url'=>'https://cdn.test/model.glb'], 'v1');
 check($v1Task['output']['model_urls']['glb'] === 'https://cdn.test/model.glb', 'v1 output normalization');
