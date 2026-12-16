@@ -67,7 +67,7 @@ A successful create returns HTTP 202 and the task ID. If `MESHY_STORAGE_DIR` is 
 
 ## Tests
 
-Run from the repository root:
+Run from the repository root (the `Meshy PHP tests` GitHub Actions workflow runs the same lint and mocked test suite on pushes and pull requests touching this integration):
 
 ```bash
 php api/meshy/tests/run.php
