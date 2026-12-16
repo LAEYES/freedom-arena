@@ -216,6 +216,52 @@ foreach ($invalidAnimationCases as $index => $candidate) {
     catch (InvalidArgumentException) { $rejected = true; }
     check($rejected, 'invalid v2 Animation request rejected #' . $index);
 }
+$validRemesh = ModelTransformRequestValidator::validate('remesh', [
+    'input_task_id' => 'source_task',
+    'topology' => 'triangle',
+    'target_polycount' => 10000,
+    'decimation_mode' => 'standard',
+    'target_formats' => ['glb', 'fbx'],
+]);
+check($validRemesh['target_polycount'] === 10000, 'documented v2 Remesh fields accepted');
+$validResize = ModelTransformRequestValidator::validate('resize', [
+    'input_task_id' => 'remesh_task',
+    'resize_height' => 1.8,
+    'origin_at' => 'bottom',
+]);
+check($validResize['resize_height'] === 1.8, 'v2 Resize accepts size and origin fields');
+check(
+    ModelTransformRequestValidator::validate('resize', [
+        'model_url' => 'https://cdn.example.test/model.glb',
+        'origin_at' => 'bottom',
+    ])['origin_at'] === 'bottom',
+    'v2 Resize accepts origin-only operation'
+);
+$validConvert = ModelTransformRequestValidator::validate('convert', [
+    'input_task_id' => 'resize_task',
+    'target_formats' => ['glb', 'fbx', 'stl'],
+]);
+check(count($validConvert['target_formats']) === 3, 'v2 Convert requires and accepts target_formats');
+$invalidTransformCases = [
+    ['remesh', ['input_task_id' => 'source', 'resize_height' => 1.8]],
+    ['remesh', ['input_task_id' => 'source', 'origin_at' => null]],
+    ['remesh', ['input_task_id' => 'source', 'convert_format_only' => true]],
+    ['remesh', ['input_task_id' => 'source', 'alpha_thumbnail' => true]],
+    ['remesh', ['input_task_id' => 'source', 'unknown_parameter' => true]],
+    ['resize', ['input_task_id' => 'source']],
+    ['resize', ['input_task_id' => 'source', 'unknown_parameter' => true]],
+    ['convert', ['input_task_id' => 'source']],
+    ['convert', ['input_task_id' => 'source', 'target_formats' => []]],
+    ['convert', ['input_task_id' => 'source', 'target_formats' => ['glb', 42]]],
+    ['convert', ['input_task_id' => 'source', 'model_url' => 'https://cdn.example.test/model.glb', 'target_formats' => ['glb']]],
+];
+foreach ($invalidTransformCases as $index => [$endpoint, $candidate]) {
+    $rejected = false;
+    try { ModelTransformRequestValidator::validate($endpoint, $candidate); }
+    catch (InvalidArgumentException) { $rejected = true; }
+    check($rejected, 'invalid v2 model transformation request rejected #' . $index);
+}
+
 $validAdminToken = str_repeat('a', 48);
 check(!MeshyAdminAuth::isAuthorized(null, $validAdminToken), 'missing admin token rejected');
 check(!MeshyAdminAuth::isAuthorized($validAdminToken, null), 'missing server secret rejected');
@@ -264,6 +310,19 @@ $v2->listAnimationLibrary(['search' => 'walk', 'action_ids' => '1,2']);
 check(str_contains($requests[13]['url'], '/openapi/v2/animations/library'), 'v2 animation library read route');
 parse_str((string)parse_url($requests[13]['url'], PHP_URL_QUERY), $libraryQuery);
 check(($libraryQuery['search'] ?? null) === 'walk' && ($libraryQuery['action_ids'] ?? null) === '1,2', 'animation library filters encoded correctly');
+$v1->createTask('remesh', ['input_task_id' => 'source']);
+check(str_contains($requests[14]['url'], '/openapi/v1/remesh'), 'v1 Remesh create route');
+$v2->createTask('remesh', ['input_task_id' => 'source', 'topology' => 'triangle']);
+check(str_contains($requests[15]['url'], '/openapi/v2/remesh'), 'v2 Remesh create route');
+$v1->createTask('resize', ['input_task_id' => 'source', 'resize_height' => 1.8]);
+check(str_contains($requests[16]['url'], '/openapi/v1/resize'), 'v1 Resize create route');
+$v2->createTask('resize', ['input_task_id' => 'source', 'origin_at' => 'bottom']);
+check(str_contains($requests[17]['url'], '/openapi/v2/resize'), 'v2 Resize create route');
+$v1->createTask('convert', ['input_task_id' => 'source', 'target_formats' => ['glb']]);
+check(str_contains($requests[18]['url'], '/openapi/v1/convert'), 'v1 Convert create route');
+$v2->createTask('convert', ['input_task_id' => 'source', 'target_formats' => ['glb']]);
+check(str_contains($requests[19]['url'], '/openapi/v2/convert'), 'v2 Convert create route');
+
 
 
 
@@ -304,4 +363,4 @@ try {
     @rmdir($dir);
 }
 
-echo "PASS: Meshy bootstrap, HTTPS transport guard, admin auth gate, Image-to-3D, Multi-Image-to-3D, Retexture, Rigging and Animation v2 validation, v1/v2 routes and animation library query, normalization, webhook versioning, JSON persistence\n";
+echo "PASS: Meshy bootstrap, HTTPS transport guard, admin auth gate, Image-to-3D, Multi-Image-to-3D, Retexture, Rigging, Animation and model transformation v2 validation, v1/v2 routes and animation library query, normalization, webhook versioning, JSON persistence\n";
