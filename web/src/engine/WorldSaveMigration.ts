@@ -8,6 +8,8 @@ export type Coordinate = { x: number; y: number };
 
 /**
  * Converts old 60×40 player coordinates into the centered 64×64 world.
+ * The legacy perimeter was impassable, so edge coordinates are repaired
+ * to the canonical V2 spawn instead of being translated into the new map.
  * The function is idempotent: states already marked V2 are never shifted.
  */
 export function migrateLegacyCoordinate(position: Coordinate, schemaVersion?: number): Coordinate {
@@ -19,8 +21,8 @@ export function migrateLegacyCoordinate(position: Coordinate, schemaVersion?: nu
   }
   const validLegacy = Number.isFinite(position.x) && Number.isFinite(position.y)
     && Number.isInteger(position.x) && Number.isInteger(position.y)
-    && position.x >= 0 && position.x < LEGACY_WORLD_WIDTH
-    && position.y >= 0 && position.y < LEGACY_WORLD_HEIGHT;
+    && position.x > 0 && position.x < LEGACY_WORLD_WIDTH - 1
+    && position.y > 0 && position.y < LEGACY_WORLD_HEIGHT - 1;
   if (!validLegacy) return { x: 32, y: 32 };
   return { x: position.x + 2, y: position.y + 12 };
 }
