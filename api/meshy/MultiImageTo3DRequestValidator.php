@@ -21,6 +21,7 @@ final class MultiImageTo3DRequestValidator
         if ($unknown !== []) {
             throw new InvalidArgumentException('Unsupported v2 Multi-Image-to-3D parameter(s): ' . implode(', ', $unknown));
         }
+        $texturing = ($payload['should_texture'] ?? true) === true;
 
         $hasImages = isset($payload['image_urls']);
         $hasTask = isset($payload['input_task_id']) && is_string($payload['input_task_id']) && $payload['input_task_id'] !== '';
@@ -153,7 +154,6 @@ final class MultiImageTo3DRequestValidator
             }
         }
 
-        $texturing = ($payload['should_texture'] ?? true) === true;
         $textureModel = $payload['texture_model'] ?? null;
         if ($texturing && $textureModel === null) {
             throw new InvalidArgumentException('texture_model is required when should_texture is true.');
