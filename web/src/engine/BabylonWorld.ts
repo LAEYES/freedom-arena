@@ -4,6 +4,8 @@ import {
   Color4,
   DirectionalLight,
   Engine,
+  FogMode,
+  ShadowGenerator,
   HemisphericLight,
   MeshBuilder,
   Scene,
@@ -23,6 +25,7 @@ export type BabylonWorldRuntime = {
   scene: Scene;
   camera: FollowCamera;
   setPlayerTile(tile: { x: number; y: number }): void;
+  shadowGenerator: ShadowGenerator;
   dispose(): void;
 };
 
@@ -53,6 +56,11 @@ export function createBabylonWorld(
   });
   const scene = new Scene(engine);
   scene.clearColor = new Color4(0.025, 0.04, 0.075, 1);
+  scene.fogMode = FogMode.EXP2;
+  scene.fogColor = new Color3(0.16, 0.21, 0.25);
+  scene.fogDensity = 0.0028;
+  scene.imageProcessingConfiguration.exposure = 1.05;
+  scene.imageProcessingConfiguration.contrast = 1.12;
 
   const halfWorldX = (gridWidth * tileSize) / 2;
   const halfWorldZ = (gridHeight * tileSize) / 2;
@@ -75,14 +83,21 @@ export function createBabylonWorld(
     new Vector3(0.25, 1, 0.15),
     scene,
   );
-  ambient.intensity = 0.78;
+  ambient.intensity = 0.82;
+  ambient.diffuse = new Color3(0.78, 0.84, 0.92);
+  ambient.groundColor = new Color3(0.18, 0.22, 0.19);
   const sun = new DirectionalLight(
     'freedom-arena-sun',
     new Vector3(-0.45, -1, 0.35),
     scene,
   );
   sun.position = new Vector3(20, 35, -20);
-  sun.intensity = 0.72;
+  sun.intensity = 1.15;
+  sun.diffuse = new Color3(1.0, 0.86, 0.68);
+  const shadowGenerator = new ShadowGenerator(1024, sun);
+  shadowGenerator.useBlurExponentialShadowMap = true;
+  shadowGenerator.blurKernel = 16;
+  shadowGenerator.setDarkness(0.28);
 
   const ground = MeshBuilder.CreateGround(
     'world-ground',
@@ -90,6 +105,7 @@ export function createBabylonWorld(
     scene,
   );
   ground.position.y = -0.035;
+  ground.receiveShadows = true;
   const groundMaterial = new StandardMaterial('world-ground-material', scene);
   groundMaterial.diffuseColor = new Color3(0.12, 0.22, 0.16);
   groundMaterial.specularColor = Color3.Black();
@@ -148,6 +164,7 @@ export function createBabylonWorld(
     mesh.position.copyFrom(position);
     mesh.material = material;
     mesh.isPickable = false;
+    shadowGenerator.addShadowCaster(mesh, true);
     return mesh;
   };
   heroPart(MeshBuilder.CreateBox('hero-torso', { width: 0.48, height: 0.62, depth: 0.3 }, scene), new Vector3(0, 0.08, 0), armor);
@@ -163,19 +180,30 @@ export function createBabylonWorld(
   swordHilt.rotation.z = -0.28;
 
   camera.lockedTarget = player;
+  shadowGenerator.addShadowCaster(player, true);
+
+  let targetPlayerX = player.position.x;
+  let targetPlayerZ = player.position.z;
+  scene.onBeforeRenderObservable.add(() => {
+    const smoothing = 1 - Math.exp(-engine.getDeltaTime() * 0.014);
+    player.position.x += (targetPlayerX - player.position.x) * smoothing;
+    player.position.z += (targetPlayerZ - player.position.z) * smoothing;
+  });
 
   const setPlayerTile = ({ x, y }: { x: number; y: number }) => {
-    const previousX = player.position.x;
-    const previousZ = player.position.z;
+    const previousX = targetPlayerX;
+    const previousZ = targetPlayerZ;
     const tileX = clampTile(x, gridWidth);
     const tileY = clampTile(y, gridHeight);
-    player.position.x = -halfWorldX + (tileX + 0.5) * tileSize;
-    player.position.z = -halfWorldZ + (tileY + 0.5) * tileSize;
-    const dx = player.position.x - previousX;
-    const dz = player.position.z - previousZ;
+    targetPlayerX = -halfWorldX + (tileX + 0.5) * tileSize;
+    targetPlayerZ = -halfWorldZ + (tileY + 0.5) * tileSize;
+    const dx = targetPlayerX - previousX;
+    const dz = targetPlayerZ - previousZ;
     if (Math.abs(dx) + Math.abs(dz) > 0.001) player.rotation.y = Math.atan2(dx, dz);
   };
   setPlayerTile(options.initialPlayerTile ?? { x: 32, y: 32 });
+  player.position.x = targetPlayerX;
+  player.position.z = targetPlayerZ;
 
   engine.runRenderLoop(() => {
     if (!scene.isDisposed) scene.render();
@@ -188,6 +216,7 @@ export function createBabylonWorld(
   return {
     scene,
     camera,
+    shadowGenerator,
     setPlayerTile,
     dispose() {
       if (disposed) return;
