@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: freedom-arena-api-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: freedom_arena
+      POSTGRES_USER: fa_admin
+      POSTGRES_PASSWORD: local-only-change-me
+    ports:
+      - "54329:5432"
+    volumes:
+      - fa_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fa_admin -d freedom_arena"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  fa_pgdata:
