@@ -1,3 +1,5 @@
+import { sampleWorldTile } from './engine/WorldGenerator';
+
 export type Zone = {
   id: string;
   name: string;
@@ -68,15 +70,19 @@ export function getZoneStatus(playerLevel: number, zone: Zone, currentZoneId?: s
 export type TileKind = 'ground' | 'water' | 'rock' | 'wall';
 export type Tile = { x: number; y: number; kind: TileKind; walkable: boolean };
 
-export function getTile(x: number, y: number, width = 60, height = 40): Tile {
-  if (x < 0 || y < 0 || x >= width || y >= height) return { x, y, kind: 'wall', walkable: false };
-  const edge = x === 0 || y === 0 || x === width - 1 || y === height - 1;
-  const biome = Math.floor((x + y) / 12) % 4;
-  const pattern = (x * 13 + y * 7 + biome * 5) % 23;
-  if (edge) return { x, y, kind: 'wall', walkable: false };
-  if (biome === 2 && pattern < 4) return { x, y, kind: 'water', walkable: false };
-  if ((biome === 1 || biome === 3) && pattern < 3) return { x, y, kind: 'rock', walkable: false };
-  return { x, y, kind: 'ground', walkable: true };
+export const WORLD_WIDTH = 64;
+export const WORLD_HEIGHT = 64;
+export const ACTIVE_WORLD_SEED = 20261216;
+
+/** The V2 procedural generator is the sole terrain source for the active world. */
+export function getTile(x: number, y: number, width = WORLD_WIDTH, height = WORLD_HEIGHT): Tile {
+  if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 || x >= width || y >= height) {
+    return { x, y, kind: 'wall', walkable: false };
+  }
+  const generated = sampleWorldTile(ACTIVE_WORLD_SEED, x, y);
+  const kind: TileKind = generated.terrain === 'water' ? 'water'
+    : generated.terrain === 'rock' ? 'rock' : 'ground';
+  return { x, y, kind, walkable: generated.walkable };
 }
 
 export function canWalkTile(x: number, y: number): boolean {
@@ -97,7 +103,7 @@ export function moveTile(position: TilePosition, target: TilePosition): TilePosi
 
 export function getPoiPosition(zone: Zone, index: number): TilePosition {
   const count = Math.max(1, zone.pointsOfInterest.length);
-  return { x: Math.max(1, Math.floor(((index + 1) * 60) / (count + 1))), y: 5 + index * 8 };
+  return { x: Math.max(1, Math.floor(((index + 1) * WORLD_WIDTH) / (count + 1))), y: 5 + index * 8 };
 }
 
 export function getNearestPoi(zone: Zone, position: TilePosition): { name: string; index: number; distance: number } | null {
@@ -204,7 +210,7 @@ export function getZoneNpcs(zone: Zone, worldThreat: number, worldResources: num
   return Array.from({length: count}, (_, i) => ({
     id: zone.id + ':npc:' + i,
     name: i === 0 ? name : name + ' ' + (i + 1),
-    faction, role, x: 8 + ((i * 17 + zone.level * 9) % 44), y: 10 + ((i * 11 + explorationCount * 3) % 25), activity
+    faction, role, x: 8 + ((i * 17 + zone.level * 9) % 48), y: 10 + ((i * 11 + explorationCount * 3) % 45), activity
   }));
 }
 
@@ -254,7 +260,7 @@ export function getFactionPressureLabel(pressure: FactionPressure): string {
 export type WorldEvent = { id: string; title: string; description: string; zoneId: string; faction: Zone['faction']; intensity: number; effect: 'threat' | 'resources' | 'encounter'; duration: number; };
 export function getWorldEventPoint(event: WorldEvent): { x: number; y: number } {
   const seed = event.id.split(':').reduce((sum, part) => sum + Array.from(part).reduce((value, char) => value + char.charCodeAt(0), 0), 0);
-  return { x: 4 + (seed % 52), y: 4 + (Math.floor(seed / 52) % 32) };
+  return { x: 4 + (seed % 56), y: 4 + (Math.floor(seed / 56) % 56) };
 }
 
 export function getWorldEventLifetime(event: WorldEvent): number {
