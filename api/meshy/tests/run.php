@@ -60,6 +60,50 @@ check(
     'v2 ignores texture options when should_texture is false'
 );
 
+$validMultiImage = MultiImageTo3DRequestValidator::validate([
+    'image_urls' => ['https://cdn.example.test/front.png', 'https://cdn.example.test/side.png'],
+    'ai_model' => 'meshy-7.5',
+    'geometry_resolution' => '2k',
+    'should_texture' => true,
+    'texture_model' => 'meshy-7',
+    'texture_image_urls' => ['https://cdn.example.test/texture-front.png', 'https://cdn.example.test/texture-side.png'],
+    'target_formats' => ['glb', 'fbx', '3mf'],
+    'multi_view_thumbnails' => true,
+]);
+check(count($validMultiImage['image_urls']) === 2, 'valid v2 Multi-Image-to-3D request accepted');
+
+$invalidMultiCases = [
+    [],
+    ['image_urls' => []],
+    ['image_urls' => ['1', '2', '3', '4', '5']],
+    ['image_urls' => ['front'], 'ai_model' => 'meshy-smart-topology-latest'],
+    ['image_urls' => ['front'], 'should_texture' => true],
+    ['image_urls' => ['front'], 'should_texture' => true, 'texture_model' => 'meshy-6-lite'],
+    ['image_urls' => ['front'], 'should_texture' => true, 'texture_model' => 'meshy-7', 'texture_prompt' => 'stone', 'texture_image_url' => 'style.png'],
+    ['image_urls' => ['front'], 'should_texture' => true, 'texture_model' => 'meshy-n1', 'texture_prompt' => 'stone'],
+    ['image_urls' => ['front'], 'ai_model' => 'meshy-7.1', 'geometry_resolution' => '4k'],
+    ['image_urls' => ['front'], 'ai_model' => 'meshy-7.1', 'add_low_poly' => true],
+    ['image_urls' => ['front'], 'should_texture' => true, 'texture_model' => 'meshy-n1', 'enable_pbr' => true],
+    ['image_urls' => ['front'], 'texture_image_urls' => []],
+    ['image_urls' => ['front'], 'image_urls_removed' => true],
+];
+foreach ($invalidMultiCases as $index => $candidate) {
+    $rejected = false;
+    try { MultiImageTo3DRequestValidator::validate($candidate); }
+    catch (InvalidArgumentException) { $rejected = true; }
+    check($rejected, 'invalid v2 Multi-Image-to-3D request rejected #' . $index);
+}
+check(
+    MultiImageTo3DRequestValidator::validate([
+        'image_urls' => ['front'],
+        'should_texture' => false,
+        'texture_model' => ['ignored'],
+        'texture_resolution' => 'unsupported',
+        'texture_image_urls' => [],
+    ])['should_texture'] === false,
+    'v2 ignores texture options when Multi-Image task is untextured'
+);
+
 $validAdminToken = str_repeat('a', 48);
 check(!MeshyAdminAuth::isAuthorized(null, $validAdminToken), 'missing admin token rejected');
 check(!MeshyAdminAuth::isAuthorized($validAdminToken, null), 'missing server secret rejected');
@@ -88,6 +132,11 @@ $v1->createTask('text-to-3d', ['prompt' => 'fixture']);
 check(str_contains($requests[3]['url'], '/openapi/v2/text-to-3d'), 'text-to-3d create remains v2');
 $v2->createTask('task', ['prompt' => 'fixture'], true);
 check(str_contains($requests[4]['url'], '/openapi/v1/task'), 'Creative Lab remains v1');
+$v1->createTask('multi-image-to-3d', ['image_urls' => ['https://example.test/front.png']]);
+check(str_contains($requests[5]['url'], '/openapi/v1/multi-image-to-3d'), 'v1 Multi-Image-to-3D create route');
+$v2->createTask('multi-image-to-3d', ['image_urls' => ['https://example.test/front.png']]);
+check(str_contains($requests[6]['url'], '/openapi/v2/multi-image-to-3d'), 'v2 Multi-Image-to-3D create route');
+
 
 check(MeshyClient::taskIdFromCreateResponse(['result' => 'legacy-id'], 'image-to-3d', 'v1') === 'legacy-id', 'v1 create ID extraction');
 check(MeshyClient::taskIdFromCreateResponse(['id' => 'new-id'], 'image-to-3d', 'v2') === 'new-id', 'v2 create ID extraction');
@@ -123,4 +172,4 @@ try {
     @rmdir($dir);
 }
 
-echo "PASS: Meshy bootstrap, HTTPS transport guard, admin auth gate, Image-to-3D v2 validation (including ignored texture flags), v1/v2 routes, normalization, webhook versioning, JSON persistence\n";
+echo "PASS: Meshy bootstrap, HTTPS transport guard, admin auth gate, Image-to-3D and Multi-Image-to-3D v2 validation, v1/v2 routes, normalization, webhook versioning, JSON persistence\n";
