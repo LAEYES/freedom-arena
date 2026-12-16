@@ -1,6 +1,6 @@
 import { WorldChunkManager, type ChunkCoordinate } from './WorldChunkManager';
 import type { PoiKind, WorldChunk } from './WorldGenerator';
-import { WorldInstanceManager, type ZoneInstance } from './WorldInstanceManager';
+import { WorldInstanceManager } from './WorldInstanceManager';
 
 export type ZoneRuntimeState = 'INACTIVE' | 'LOADING' | 'ACTIVE' | 'DRAINING' | 'STOPPED' | 'FAILED';
 export type ZoneSpawnKind = 'creature' | 'hostile' | 'resource' | 'poi';
@@ -67,17 +67,16 @@ export class ZoneRuntimeManager {
   private readonly runtimes = new Map<string, ZoneRuntimeSnapshot>();
   private readonly chunksByZone = new Map<string, WorldChunk[]>();
   private readonly chunksByWorld = new Map<string, WorldChunkManager>();
-  private readonly maxSpawns: number;
 
   constructor(
     private readonly instances: WorldInstanceManager,
     options: ZoneRuntimeManagerOptions = {},
   ) {
-    this.maxSpawns = options.maxCachedChunks ?? 81;
-    if (!Number.isSafeInteger(this.maxSpawns) || this.maxSpawns < 1) {
+    const maxCachedChunks = options.maxCachedChunks ?? 81;
+    if (!Number.isSafeInteger(maxCachedChunks) || maxCachedChunks < 1) {
       throw new RangeError('maxCachedChunks must be a positive integer');
     }
-    this.chunkOptions = { maxCachedChunks: options.maxCachedChunks ?? 81, chunkSize: options.chunkSize ?? 16 };
+    this.chunkOptions = { maxCachedChunks, chunkSize: options.chunkSize ?? 16 };
   }
 
   private readonly chunkOptions: Required<ZoneRuntimeManagerOptions>;
