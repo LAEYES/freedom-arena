@@ -125,6 +125,8 @@ export class WorldChunkManager {
       }
     }
     this.evictOutside(center, radius);
+    // Keep the player's current chunk hottest in the LRU cache.
+    this.loadChunk(center.x, center.y);
     return chunks;
   }
 
