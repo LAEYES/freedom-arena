@@ -6,8 +6,6 @@ import {
   StandardMaterial,
   Vector3,
 } from '@babylonjs/core';
-import { SceneLoader } from '@babylonjs/core/Loading/sceneLoader';
-import '@babylonjs/loaders/glTF';
 import { createBabylonWorld } from './engine/BabylonWorld';
 import {
   getPoiPosition,
@@ -196,6 +194,7 @@ export function BabylonWorldCanvas(props: Props) {
       }, scene);
       building.position.set(p.x, zone.id === 'eclipse-ridge' ? 0.82 : 0.55, p.z);
       building.material = material(scene, 'poi-building-material-' + index, biome.building);
+      runtime.shadowGenerator.addShadowCaster(building);
       building.metadata = { signal: { type: 'poi', name, x: tile.x, y: tile.y } satisfies Signal };
 
       const marker = MeshBuilder.CreateCylinder('poi-' + index, {
@@ -203,6 +202,7 @@ export function BabylonWorldCanvas(props: Props) {
       }, scene);
       marker.position.set(p.x, 1.22, p.z);
       marker.material = poiMaterial;
+      runtime.shadowGenerator.addShadowCaster(marker);
       marker.metadata = { signal: { type: 'poi', name, x: tile.x, y: tile.y } satisfies Signal };
     });
 
@@ -257,28 +257,8 @@ export function BabylonWorldCanvas(props: Props) {
       beacon.isPickable = false;
     }
 
-    // GLB imports are optional at runtime; procedural silhouettes remain the safe fallback.
-    let glbImportsCancelled = false;
-    const loadWorldGlb = async (file: string, anchor: Vector3, scale: number) => {
-      try {
-        const imported = await SceneLoader.ImportMeshAsync('', '/assets/3d/', file, scene);
-        if (glbImportsCancelled || scene.isDisposed) {
-          imported.meshes.forEach(mesh => mesh.dispose());
-          return;
-        }
-        imported.meshes.forEach(mesh => {
-          if (mesh.name === '__root__') {
-            mesh.position.copyFrom(anchor);
-            mesh.scaling.setAll(scale);
-            mesh.isPickable = false;
-          }
-        });
-      } catch {
-        // Keep the procedural fallback; missing assets must not break world boot.
-      }
-    };
-    void loadWorldGlb('buildings/frontier-command-hub.glb', factionOrigin.add(new Vector3(3.2, 0, 2.4)), 1.0);
-    if (zone.id === 'eclipse-ridge') void loadWorldGlb('resources/eclipse-crystal-node.glb', factionOrigin.add(new Vector3(-2.2, 0, -1.4)), 0.7);
+    // Meshy assets are intentionally not auto-placed: manifest classification is still pending.
+    // Runtime references are added only after visual role, pivot, scale and collision review.
 
     const npcs = getZoneNpcs(zone, props.worldThreat, props.worldResources, props.explorationCount);
     const npcMaterials = {
@@ -334,9 +314,13 @@ export function BabylonWorldCanvas(props: Props) {
     }
 
     const environment = getZoneEnvironment(zone, props.worldThreat, props.worldResources, props.explorationCount);
-    if (environment.cycle === 'night') scene.ambientColor = new Color3(0.08, 0.1, 0.2);
-    if (environment.weather === 'frost') scene.fogDensity = 0.006;
-    if (environment.weather === 'mist' || environment.weather === 'storm') scene.fogDensity = 0.012;
+    const ambientLight = scene.getLightByName('freedom-arena-ambient');
+    if (ambientLight) ambientLight.intensity = environment.cycle === 'night' ? 0.48 : 0.82;
+    scene.fogColor = environment.cycle === 'night'
+      ? new Color3(0.055, 0.075, 0.14)
+      : biome.ground.scale(0.72).add(new Color3(0.08, 0.11, 0.13));
+    scene.fogDensity = environment.weather === 'frost' ? 0.006
+      : environment.weather === 'mist' || environment.weather === 'storm' ? 0.012 : 0.0028;
 
     const pointerObserver = scene.onPointerObservable.add((pointerInfo) => {
       if (pointerInfo.type !== PointerEventTypes.POINTERDOWN) return;
@@ -354,14 +338,70 @@ export function BabylonWorldCanvas(props: Props) {
 
     return () => {
       scene.onPointerObservable.remove(pointerObserver);
-      glbImportsCancelled = true;
       runtime.dispose();
       runtimeRef.current = null;
     };
   }, [props.zoneId, props.worldThreat, props.worldResources, props.explorationCount,
       props.factionInfluence, props.worldEvent.title, props.worldEvent.effect,
-      props.worldEvent.intensity, props.worldEvent.faction, props.worldEventAge,
-      props.remotePlayers, props.waypoint, props.buildings]);
+      props.worldEvent.intensity, props.worldEvent.faction, props.worldEventAge]);
+
+  // Dynamic overlays update independently; they must not recreate the WebGL engine or terrain.
+  useEffect(() => {
+    const scene = runtimeRef.current?.scene;
+    if (!scene) return;
+    for (const mesh of [...scene.meshes]) {
+      if (mesh.name.startsWith('remote-player-') ||
+          mesh.name === 'waypoint-marker' ||
+          mesh.name.startsWith('player-workshop-')) mesh.dispose();
+    }
+    const remoteMaterial = scene.getMaterialByName('remote-player-material');
+    if (remoteMaterial) {
+      callbacksRef.current.remotePlayers
+        .filter(entry => Date.now() - entry.updatedAt <= 15000)
+        .forEach((entry, index) => {
+          const remote = MeshBuilder.CreateCylinder('remote-player-' + index, {
+            diameter: 0.38, height: 0.82, tessellation: 8,
+          }, scene);
+          const p = worldPosition(entry.worldTile.x, entry.worldTile.y);
+          remote.position.set(p.x, 0.42, p.z);
+          remote.material = remoteMaterial;
+          remote.isPickable = false;
+        });
+    }
+    const waypointValue = callbacksRef.current.waypoint;
+    const poiMaterial = scene.getMaterialByName('poi-material');
+    if (waypointValue && poiMaterial) {
+      const wp = worldPosition(waypointValue.x, waypointValue.y);
+      const waypoint = MeshBuilder.CreateTorus('waypoint-marker', {
+        diameter: 0.9, thickness: 0.07, tessellation: 20,
+      }, scene);
+      waypoint.position.set(wp.x, 0.12, wp.z);
+      waypoint.material = poiMaterial;
+      waypoint.isPickable = false;
+    }
+    const workshopMaterial = scene.getMaterialByName('player-workshop-material');
+    const accentMaterial = scene.getMaterialByName('biome-accent');
+    if (workshopMaterial && accentMaterial) {
+      callbacksRef.current.buildings
+        .filter(building => building.zoneId === callbacksRef.current.zoneId)
+        .forEach(building => {
+          const p = worldPosition(building.x, building.y);
+          const base = MeshBuilder.CreateBox('player-workshop-' + building.id, {
+            width: 1.5, depth: 1.25, height: 0.85,
+          }, scene);
+          base.position.set(p.x, 0.43, p.z);
+          base.material = workshopMaterial;
+          base.isPickable = false;
+          const roof = MeshBuilder.CreateCylinder('player-workshop-roof-' + building.id, {
+            diameterTop: 0, diameterBottom: 1.8, height: 0.55, tessellation: 4,
+          }, scene);
+          roof.position.set(p.x, 1.1, p.z);
+          roof.rotation.y = Math.PI / 4;
+          roof.material = accentMaterial;
+          roof.isPickable = false;
+        });
+    }
+  }, [props.zoneId, props.remotePlayers, props.waypoint, props.buildings]);
 
   useEffect(() => {
     runtimeRef.current?.setPlayerTile(props.worldTile);
