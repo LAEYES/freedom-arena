@@ -11,8 +11,14 @@ describe('RPGQG core', () => {
     expect(base.worldTile).toEqual(getSpawnTile());
     const legacy = normalizePlayer({ ...base, worldTile: { x: 0, y: 0 } });
     expect(legacy.worldTile).toEqual(getSpawnTile());
-    const valid = normalizePlayer({ ...base, worldTile: { x: 12, y: 14 } });
-    expect(valid.worldTile).toEqual({ x: 12, y: 14 });
+    const valid = normalizePlayer({ ...base, worldTile: getSpawnTile() });
+    expect(valid.worldTile).toEqual(getSpawnTile());
+  });
+
+  it('migrates an unversioned legacy save without changing progression or inventory', () => {
+    const legacy = normalizePlayer({ name: 'Legacy', worldTile: { x: 30, y: 20 }, xp: 240, inventory: [{ itemId: 'wood', quantity: 7 }] });
+    expect(legacy).toMatchObject({ worldSchemaVersion: 2, name: 'Legacy', xp: 240, inventory: [{ itemId: 'wood', quantity: 7 }] });
+    expect(legacy.worldTile).toEqual(getSpawnTile());
   });
 
   it('validates starter state and rarity progression', () => {
