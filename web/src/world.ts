@@ -85,6 +85,20 @@ export function getTile(x: number, y: number, width = WORLD_WIDTH, height = WORL
   return { x, y, kind, walkable: generated.walkable };
 }
 
+/** Deterministic nearest walkable spawn around the canonical world center. */
+export function getSpawnTile(): TilePosition {
+  const center = { x: Math.floor(WORLD_WIDTH / 2), y: Math.floor(WORLD_HEIGHT / 2) };
+  for (let radius = 0; radius < WORLD_WIDTH; radius += 1) {
+    for (let y = center.y - radius; y <= center.y + radius; y += 1) {
+      for (let x = center.x - radius; x <= center.x + radius; x += 1) {
+        if (Math.abs(x - center.x) + Math.abs(y - center.y) !== radius) continue;
+        if (getTile(x, y).walkable) return { x, y };
+      }
+    }
+  }
+  return center;
+}
+
 export function canWalkTile(x: number, y: number): boolean {
   return getTile(x, y).walkable;
 }
