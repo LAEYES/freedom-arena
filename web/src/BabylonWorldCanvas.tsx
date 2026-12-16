@@ -6,8 +6,6 @@ import {
   StandardMaterial,
   Vector3,
 } from '@babylonjs/core';
-import { SceneLoader } from '@babylonjs/core/Loading/sceneLoader';
-import '@babylonjs/loaders/glTF';
 import { createBabylonWorld } from './engine/BabylonWorld';
 import {
   getPoiPosition,
@@ -141,7 +139,6 @@ export function BabylonWorldCanvas(props: Props) {
         obstacle.position.set(p.x, tile.kind === 'wall' ? 0.42 : 0.06, p.z);
         obstacle.material = terrainMaterials[tile.kind];
         obstacle.isPickable = true;
-        runtime.shadowGenerator.addShadowCaster(obstacle);
       }
     }
 
