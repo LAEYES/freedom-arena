@@ -1,30 +1,79 @@
-# Meshy API adapter (isolated)
+# Meshy API integration — Freedom Arena
 
-This directory contains the first isolated Meshy v1/v2 building blocks:
+This integration is isolated under `api/meshy/`. It keeps the API key and administrative credential server-side.
 
-- \`JsonTaskStore.php\`: JSON task and webhook-event persistence.
-- \`MeshyClient.php\`: version-aware route selection with an injected HTTP transport.
-- \`MeshyTaskNormalizer.php\`: conservative v1/v2 task-envelope normalization.
-- \`bootstrap.php\`: side-effect-free class loader, required by \`api/index.php\`.
-- \`tests/run.php\`: mocked integration smoke tests.
+## Version policy
 
-## Configuration contract
-
-- \`MESHY_API_VERSION\` defaults to \`v1\`; supported values are \`v1\` and \`v2\`.
-- \`MESHY_API_KEY\` is server-side only.
-- \`MESHY_STORAGE_DIR\` must be an absolute writable directory outside \`public_html\`.
+- `MESHY_API_VERSION` defaults to `v1`; accepted values are `v1` and `v2`.
+- Image-to-3D creation follows this switch. The v1 payload is passed through unchanged; v2 requests are strictly validated before an outbound call.
+- Task reads always use the unified v2 task routes, regardless of the create-version switch.
+- Text-to-3D creation remains on its documented v2-only route.
 - Creative Lab remains pinned to v1.
-- Text-to-3D creation and task reads use v2 even while the general default remains v1.
-- The bootstrap performs no network, filesystem, or database operation. The API entry point constructs the cURL transport only after the Meshy admin token is accepted.
+- No automatic fallback or retry is performed for create calls.
 
-Example private storage location (adjust to the hosting account):
+## Server configuration
 
-\`\`\`text
-/home/ACCOUNT/private/freedom-arena/meshy
-\`\`\`
+Set these as private Hostinger environment variables, not in browser code or committed files:
 
-## Current limits
+- `MESHY_API_KEY`: Meshy API key.
+- `MESHY_ADMIN_TOKEN`: separate random secret of at least 32 characters. Trusted server callers send it in `X-Meshy-Admin-Token`.
+- `MESHY_API_VERSION`: optional; defaults to `v1`.
+- `MESHY_STORAGE_DIR`: optional absolute path outside `public_html`, for example `/home/ACCOUNT/private/freedom-arena/meshy`.
 
-The admin token gate protects read-only routes `GET /api/meshy/tasks` and `GET /api/meshy/tasks/{id}`. They always use the unified v2 task-read endpoints, independent of the configured create API default. List filters are limited to `type`, `page_num`, `page_size`, and `sort_by`. No create, delete, stream, balance, or usage route is exposed. Per-family create endpoint allowlisting and parameter migration, documented webhook authentication/signature verification, event dispatch, fixture coverage for every task family, and production configuration remain outstanding. Run `php api/meshy/tests/run.php` on the target PHP runtime before deployment. The Meshy migration reference supplied for this project documents the webhook version header but does not specify a sender-authentication signature; do not treat that header as authentication.
+The API rejects Meshy routes without the administrative token. Player guest-session bearer tokens do not grant Meshy access. The Meshy routes are not enabled for browser CORS.
 
-Do not expose \`MESHY_API_KEY\` to browser code. Do not place task/event JSON storage under the public web root. Keep v1 as the default until a separately validated cutover.
+## Implemented routes
+
+All routes below are server-to-server and require `X-Meshy-Admin-Token`.
+
+| Method and route | Behavior |
+|---|---|
+| `GET /api/meshy/tasks` | List tasks using `GET /openapi/v2/tasks`; accepts `type`, `page_num`, `page_size`, `sort_by`. |
+| `GET /api/meshy/tasks/{id}` | Read a task using `GET /openapi/v2/tasks/{id}`. |
+| `POST /api/meshy/tasks/image-to-3d` | Create an Image-to-3D task using the configured create version. |
+
+The create route accepts a JSON object. In v2, the request validator rejects unknown and removed v1 fields, requires an image URL or input task ID, checks supported formats and common parameter conflicts, and requires `texture_model` for textured tasks. It does not silently rewrite legacy v1 fields.
+
+Example v2 request:
+
+```json
+{
+  "image_url": "https://example.invalid/character.png",
+  "ai_model": "meshy-7.5",
+  "should_texture": true,
+  "texture_model": "meshy-7",
+  "target_formats": ["glb", "fbx"]
+}
+```
+
+A successful create returns HTTP 202 and the task ID. If `MESHY_STORAGE_DIR` is configured, the raw create response is stored with its source API version. If storage fails after Meshy accepted the task, the API still returns the task ID and a storage warning to prevent a blind duplicate create.
+
+## Transport and storage
+
+- Outbound HTTP is restricted to HTTPS on `api.meshy.ai`.
+- TLS peer and hostname verification are enabled; redirects are disabled.
+- Connection and total timeouts are bounded; create requests are never retried.
+- JSON task records are stored outside the public web root with restrictive directory/file permissions.
+- The bootstrap only loads classes; it does not make network or database calls.
+
+## Remaining work
+
+- Add and test the other create families one endpoint at a time: Multi-Image-to-3D, Retexture, Rigging, Animation, and the remaining task families actually needed by Freedom Arena.
+- Complete endpoint-specific v2 schemas and explicit legacy parameter conversions where the project needs them.
+- Implement webhook receiver only after documented sender authentication is available; `Meshy-Webhook-Version` identifies payload format and is not sender authentication.
+- Add v1/v2 fixtures for all supported task families and execute the PHP test suite on the target runtime.
+- Configure private Hostinger secrets and storage only after review; no deployment has been performed.
+
+## Tests
+
+Run from the repository root:
+
+```bash
+php api/meshy/tests/run.php
+```
+
+Tests use mock transports and local temporary storage. They must not call Meshy or consume credits.
+
+## Deprecation note
+
+Meshy's current documentation says the `meshy-7` 3D-generation model retires on 2026-12-31, while it remains available as a texture model. New Image-to-3D configurations should use a currently supported geometry model such as `meshy-7.5` or `meshy-7.1`, subject to project validation.
