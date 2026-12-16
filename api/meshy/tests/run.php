@@ -262,6 +262,48 @@ foreach ($invalidTransformCases as $index => [$endpoint, $candidate]) {
     check($rejected, 'invalid v2 model transformation request rejected #' . $index);
 }
 
+$validTextToImage = TextToImageRequestValidator::validate([
+    'ai_model' => 'nano-banana-2-1',
+    'prompt' => 'A full-body stylized fantasy hero, neutral pose',
+    'background' => 'transparent',
+]);
+check($validTextToImage['ai_model'] === 'nano-banana-2-1', 'valid v2 Text-to-Image request accepted');
+check(
+    TextToImageRequestValidator::validate([
+        'ai_model' => 'gpt-image-2',
+        'prompt' => 'A fantasy landscape',
+        'aspect_ratio' => '3:2',
+    ])['aspect_ratio'] === '3:2',
+    'GPT Image model accepts 3:2 aspect ratio'
+);
+check(
+    TextToImageRequestValidator::validate([
+        'ai_model' => 'nano-banana-2',
+        'prompt' => 'A standing character',
+        'pose_mode' => 'a-pose',
+    ])['pose_mode'] === 'a-pose',
+    'documented character pose accepted'
+);
+$invalidTextToImageCases = [
+    [],
+    ['ai_model' => 'nano-banana', 'prompt' => ''],
+    ['ai_model' => 'unsupported-model', 'prompt' => 'A character'],
+    ['ai_model' => 'nano-banana-2', 'prompt' => 'A character', 'aspect_ratio' => '2:3'],
+    ['ai_model' => 'gpt-image-2', 'prompt' => 'A scene', 'aspect_ratio' => '5:4'],
+    ['ai_model' => 'nano-banana', 'prompt' => 'A character', 'generate_multi_view' => true, 'aspect_ratio' => '1:1'],
+    ['ai_model' => 'nano-banana', 'prompt' => 'A character', 'generate_multi_view' => true, 'background' => 'opaque'],
+    ['ai_model' => 'nano-banana', 'prompt' => 'A character', 'background' => 'remove'],
+    ['ai_model' => 'nano-banana', 'prompt' => 'A character', 'remove_background' => true],
+    ['ai_model' => 'nano-banana', 'prompt' => 'A character', 'generate_multi_view' => 'true'],
+    ['ai_model' => 'nano-banana', 'prompt' => 'A character', 'pose_mode' => 'upright'],
+];
+foreach ($invalidTextToImageCases as $index => $candidate) {
+    $rejected = false;
+    try { TextToImageRequestValidator::validate($candidate); }
+    catch (InvalidArgumentException) { $rejected = true; }
+    check($rejected, 'invalid v2 Text-to-Image request rejected #' . $index);
+}
+
 $validAdminToken = str_repeat('a', 48);
 check(!MeshyAdminAuth::isAuthorized(null, $validAdminToken), 'missing admin token rejected');
 check(!MeshyAdminAuth::isAuthorized($validAdminToken, null), 'missing server secret rejected');
@@ -322,6 +364,11 @@ $v1->createTask('convert', ['input_task_id' => 'source', 'target_formats' => ['g
 check(str_contains($requests[18]['url'], '/openapi/v1/convert'), 'v1 Convert create route');
 $v2->createTask('convert', ['input_task_id' => 'source', 'target_formats' => ['glb']]);
 check(str_contains($requests[19]['url'], '/openapi/v2/convert'), 'v2 Convert create route');
+$v1->createTask('text-to-image', ['ai_model' => 'nano-banana', 'prompt' => 'legacy image', 'remove_background' => true]);
+check(str_contains($requests[20]['url'], '/openapi/v1/text-to-image'), 'v1 Text-to-Image create route');
+$v2->createTask('text-to-image', ['ai_model' => 'nano-banana-2-1', 'prompt' => 'transparent image']);
+check(str_contains($requests[21]['url'], '/openapi/v2/text-to-image'), 'v2 Text-to-Image create route');
+
 
 
 
@@ -363,4 +410,4 @@ try {
     @rmdir($dir);
 }
 
-echo "PASS: Meshy bootstrap, HTTPS transport guard, admin auth gate, Image-to-3D, Multi-Image-to-3D, Retexture, Rigging, Animation and model transformation v2 validation, v1/v2 routes and animation library query, normalization, webhook versioning, JSON persistence\n";
+echo "PASS: Meshy bootstrap, HTTPS transport guard, admin auth gate, Image-to-3D, Multi-Image-to-3D, Text-to-Image, Retexture, Rigging, Animation and model transformation v2 validation, v1/v2 routes and animation library query, normalization, webhook versioning, JSON persistence\n";
