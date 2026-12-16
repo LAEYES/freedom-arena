@@ -44,6 +44,49 @@ if (str_starts_with($route, '/meshy/')) {
         $transport = new MeshyCurlTransport();
         $client = MeshyClient::fromEnvironment($transport);
 
+        $transformRoutes = [
+            '/meshy/tasks/remesh' => 'remesh',
+            '/meshy/tasks/resize' => 'resize',
+            '/meshy/tasks/convert' => 'convert',
+        ];
+        if ($method === 'POST' && isset($transformRoutes[$route])) {
+            $endpoint = $transformRoutes[$route];
+            $length = (int)($_SERVER['CONTENT_LENGTH'] ?? 0);
+            if ($length > 16 * 1024 * 1024) respond(['error' => 'payload_too_large'], 413);
+            $raw = file_get_contents('php://input');
+            if ($raw === false || strlen($raw) > 16 * 1024 * 1024) respond(['error' => 'payload_too_large'], 413);
+            $payload = json_decode($raw, true);
+            if (!is_array($payload) || array_is_list($payload)) respond(['error' => 'invalid_json_object'], 400);
+
+            $version = $client->configuredVersion();
+            if ($version === 'v2') $payload = ModelTransformRequestValidator::validate($endpoint, $payload);
+
+            $store = null;
+            $storageDir = getenv('MESHY_STORAGE_DIR');
+            if (is_string($storageDir) && $storageDir !== '') $store = new JsonTaskStore($storageDir);
+
+            $upstream = $client->createTask($endpoint, $payload);
+            $upstreamStatus = (int)($upstream['status'] ?? 502);
+            if ($upstreamStatus < 200 || $upstreamStatus >= 300 || !is_array($upstream['body'] ?? null)) {
+                respond(['error' => 'meshy_upstream_error', 'details' => $upstream['body'] ?? null], $upstreamStatus >= 400 && $upstreamStatus < 600 ? $upstreamStatus : 502);
+            }
+            $taskId = MeshyClient::taskIdFromCreateResponse($upstream['body'], $endpoint, $version);
+            $response = $version === 'v2'
+                ? MeshyTaskNormalizer::normalizeTask($upstream['body'], 'v2')
+                : ['task_id' => $taskId, 'source_version' => 'v1', 'raw' => $upstream['body']];
+
+            $stored = false;
+            if ($store !== null) {
+                try {
+                    $store->putTask($taskId, $version, $upstream['body']);
+                    $stored = true;
+                } catch (Throwable $storageError) {
+                    respond(['task' => $response, 'storage_persisted' => false, 'warning' => 'task_created_but_storage_failed'], 202);
+                }
+            }
+            respond(['task' => $response, 'storage_persisted' => $stored], 202);
+        }
+
         if ($method === 'POST' && $route === '/meshy/tasks/animations') {
             $length = (int)($_SERVER['CONTENT_LENGTH'] ?? 0);
             if ($length > 28 * 1024 * 1024) respond(['error' => 'payload_too_large'], 413);
