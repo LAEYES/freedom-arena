@@ -68,8 +68,7 @@ export function createBabylonWorld(
   camera.maxCameraSpeed = 18 * tileSize;
   camera.lowerRadiusLimit = 5 * tileSize;
   camera.upperRadiusLimit = 18 * tileSize;
-  camera.wheelDeltaPercentage = 0.012;
-  camera.attachControl(canvas, true);
+  camera.attachControl(true);
 
   const ambient = new HemisphericLight(
     'freedom-arena-ambient',
