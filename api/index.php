@@ -33,16 +33,57 @@ $base = rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? '/api/index.php'), '/');
 $route = '/' . ltrim(substr($path, strlen($base)), '/');
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
-// Meshy task reads are server-to-server only and use the unified v2 read API.
+// Meshy administration is server-to-server only; player sessions are not accepted here.
 if (str_starts_with($route, '/meshy/')) {
-    if ($method !== 'GET') respond(['error' => 'method_not_allowed'], 405);
     if (!MeshyAdminAuth::fromServer()) respond(['error' => 'unauthorized'], 401);
 
     $apiKey = getenv('MESHY_API_KEY');
     if (!is_string($apiKey) || $apiKey === '') respond(['error' => 'meshy_not_configured'], 503);
 
-    $client = new MeshyClient($apiKey, 'v2', new MeshyCurlTransport());
     try {
+        $client = MeshyClient::fromEnvironment(new MeshyCurlTransport());
+
+        if ($method === 'POST' && $route === '/meshy/tasks/image-to-3d') {
+            $length = (int)($_SERVER['CONTENT_LENGTH'] ?? 0);
+            if ($length > 28 * 1024 * 1024) respond(['error' => 'payload_too_large'], 413);
+            $raw = file_get_contents('php://input');
+            if ($raw === false || strlen($raw) > 28 * 1024 * 1024) respond(['error' => 'payload_too_large'], 413);
+            $payload = json_decode($raw, true);
+            if (!is_array($payload) || array_is_list($payload)) respond(['error' => 'invalid_json_object'], 400);
+
+            $version = $client->configuredVersion();
+            if ($version === 'v2') $payload = ImageTo3DRequestValidator::validate($payload);
+
+            // Prepare private storage before the billable create request when configured.
+            $store = null;
+            $storageDir = getenv('MESHY_STORAGE_DIR');
+            if (is_string($storageDir) && $storageDir !== '') $store = new JsonTaskStore($storageDir);
+
+            $upstream = $client->createTask('image-to-3d', $payload);
+            $upstreamStatus = (int)($upstream['status'] ?? 502);
+            if ($upstreamStatus < 200 || $upstreamStatus >= 300 || !is_array($upstream['body'] ?? null)) {
+                respond(['error' => 'meshy_upstream_error', 'details' => $upstream['body'] ?? null], $upstreamStatus >= 400 && $upstreamStatus < 600 ? $upstreamStatus : 502);
+            }
+
+            $taskId = MeshyClient::taskIdFromCreateResponse($upstream['body'], 'image-to-3d', $version);
+            $response = $version === 'v2'
+                ? MeshyTaskNormalizer::normalizeTask($upstream['body'], 'v2')
+                : ['task_id' => $taskId, 'source_version' => 'v1', 'raw' => $upstream['body']];
+
+            $stored = false;
+            if ($store !== null) {
+                try {
+                    $store->putTask($taskId, $version, $upstream['body']);
+                    $stored = true;
+                } catch (Throwable $storageError) {
+                    // The task already exists upstream. Return its ID to prevent blind client retries.
+                    respond(['task' => $response, 'storage_persisted' => false, 'warning' => 'task_created_but_storage_failed'], 202);
+                }
+            }
+            respond(['task' => $response, 'storage_persisted' => $stored], 202);
+        }
+
+        if ($method !== 'GET') respond(['error' => 'method_not_allowed'], 405);
         if ($route === '/meshy/tasks') {
             $query = [];
             if (isset($_GET['type'])) {
@@ -83,7 +124,7 @@ if (str_starts_with($route, '/meshy/')) {
         if (isset($upstream['headers']['retry-after'])) header('Retry-After: ' . $upstream['headers']['retry-after']);
         respond($body, $status);
     } catch (InvalidArgumentException $e) {
-        respond(['error' => 'invalid_meshy_request'], 400);
+        respond(['error' => 'invalid_meshy_request', 'message' => $e->getMessage()], 400);
     } catch (Throwable $e) {
         respond(['error' => 'meshy_unavailable'], 502);
     }
