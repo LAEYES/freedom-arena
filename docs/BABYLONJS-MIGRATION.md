@@ -7,7 +7,7 @@
 - TypeScript + React + Vite remain the application shell.
 - Babylon.js owns rendering, camera, lighting, scene objects and visual effects.
 - The 2D integer grid remains authoritative for movement, collision, pathfinding, range and combat.
-- World target: 60 × 40 logical tiles (matching the current runtime bounds: x=0–59, y=0–39), with a stylized 3D isometric/hybrid camera.
+- World target: 60 × 40 logical tiles (matching the current runtime bounds: x=0–59, y=0–39), with a stylized third-person fantasy MMORPG camera;
 - Existing gameplay modules, backend contracts, player persistence and multiplayer synchronization must remain behaviorally compatible.
 - Unity scenes, scripts and imported assets are retained as read-only migration references until each required behavior or asset has a verified replacement.
 - No Unity content is deleted as part of this migration.
@@ -16,7 +16,7 @@
 ## Initial implementation
 
 `web/src/engine/BabylonWorld.ts` introduces a disposable Babylon.js runtime with:
-- ArcRotateCamera configured for an isometric starting view and hybrid orbit/zoom controls;
+- FollowCamera configured for the approved third-person over-the-shoulder view, locked to the player visual;
 - hemispheric and directional lighting;
 - a 60 × 40 ground plane and visual grid;
 - a player marker positioned from integer grid coordinates;
@@ -46,3 +46,8 @@ The module is an engine foundation, not yet the active game renderer. It is inte
 ## Known limitation
 
 The first commit establishes the renderer lifecycle and a minimal scene only. It does not claim that Unity has already been fully replaced in the running game, nor that all historical Unity gameplay or content has been ported.
+
+
+## Updated visual target (2026-12-16)
+
+The approved reference is documented in `docs/ART-DIRECTION-FREEDOM-ARENA.md`. The initial isometric camera direction is superseded by a third-person follow camera. This change affects presentation only: the existing legacy 60 × 40 grid and gameplay modules remain authoritative until the 64 × 64 kernel is integrated through a versioned adapter.
