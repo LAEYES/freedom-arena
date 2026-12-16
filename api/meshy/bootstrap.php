@@ -13,5 +13,6 @@ require_once __DIR__ . '/MultiImageTo3DRequestValidator.php';
 require_once __DIR__ . '/RetextureRequestValidator.php';
 require_once __DIR__ . '/RiggingRequestValidator.php';
 require_once __DIR__ . '/AnimationRequestValidator.php';
+require_once __DIR__ . '/ModelTransformRequestValidator.php';
 require_once __DIR__ . '/MeshyCurlTransport.php';
 require_once __DIR__ . '/MeshyTaskNormalizer.php';
