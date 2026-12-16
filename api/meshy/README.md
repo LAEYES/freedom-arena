@@ -31,8 +31,9 @@ All routes below are server-to-server and require `X-Meshy-Admin-Token`.
 | `GET /api/meshy/tasks` | List tasks using `GET /openapi/v2/tasks`; accepts `type`, `page_num`, `page_size`, `sort_by`. |
 | `GET /api/meshy/tasks/{id}` | Read a task using `GET /openapi/v2/tasks/{id}`. |
 | `POST /api/meshy/tasks/image-to-3d` | Create an Image-to-3D task using the configured create version. |
+| `POST /api/meshy/tasks/multi-image-to-3d` | Create a Multi-Image-to-3D task using the configured create version. |
 
-The create route accepts a JSON object. In v2, the request validator rejects unknown and removed v1 fields, requires an image URL or input task ID, checks supported formats and common parameter conflicts, and requires `texture_model` for textured tasks. It does not silently rewrite legacy v1 fields.
+Both create routes accept a JSON object. In v2, endpoint-specific validators reject unknown and removed v1 fields, validate input image counts (one to four for Multi-Image), model compatibility, formats and texture-option conflicts, and require `texture_model` for textured tasks. Multi-Image accepts either `image_urls` or a successful Text-to-Image/Image-to-Image `input_task_id`. The v2 API ignores texture options when `should_texture` is false; the validators preserve that behavior. Neither route silently rewrites legacy v1 fields.
 
 Example v2 request:
 
@@ -58,7 +59,7 @@ A successful create returns HTTP 202 and the task ID. If `MESHY_STORAGE_DIR` is 
 
 ## Remaining work
 
-- Add and test the other create families one endpoint at a time: Multi-Image-to-3D, Retexture, Rigging, Animation, and the remaining task families actually needed by Freedom Arena.
+- Add and test the other create families one endpoint at a time: Retexture, Rigging, Animation, and the remaining task families actually needed by Freedom Arena.
 - Complete endpoint-specific v2 schemas and explicit legacy parameter conversions where the project needs them.
 - Implement webhook receiver only after documented sender authentication is available; `Meshy-Webhook-Version` identifies payload format and is not sender authentication.
 - Add v1/v2 fixtures for all supported task families and execute the PHP test suite on the target runtime.
