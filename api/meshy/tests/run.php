@@ -182,6 +182,40 @@ foreach ($invalidRiggingCases as $index => $candidate) {
     catch (InvalidArgumentException) { $rejected = true; }
     check($rejected, 'invalid v2 Rigging request rejected #' . $index);
 }
+$validAnimation = AnimationRequestValidator::validate([
+    'rig_task_id' => 'succeeded_rig_task',
+    'action_ids' => [0, 28, 92],
+    'post_process' => ['operation_type' => 'change_fps', 'fps' => 60],
+]);
+check(count($validAnimation['action_ids']) === 3, 'valid v2 Animation action_ids request accepted');
+check(
+    AnimationRequestValidator::validate([
+        'rig_task_id' => 'succeeded_rig_task',
+        'action_id' => 0,
+    ])['action_id'] === 0,
+    'animation action_id zero accepted'
+);
+$invalidAnimationCases = [
+    [],
+    ['rig_task_id' => 'rig'],
+    ['rig_task_id' => 'rig', 'action_id' => 1, 'motion_task_id' => 'motion'],
+    ['rig_task_id' => 'rig', 'action_ids' => []],
+    ['rig_task_id' => 'rig', 'action_ids' => [1, 2, 1]],
+    ['rig_task_id' => 'rig', 'action_ids' => [1, -2]],
+    ['rig_task_id' => 'rig', 'action_ids' => array_fill(0, 11, 1)],
+    ['rig_task_id' => 'rig', 'action_id' => '92'],
+    ['rig_task_id' => 'rig', 'motion_task_id' => ''],
+    ['rig_task_id' => 'rig', 'action_id' => 92, 'post_process' => ['operation_type' => 'unknown']],
+    ['rig_task_id' => 'rig', 'action_id' => 92, 'post_process' => ['operation_type' => 'change_fps', 'fps' => 48]],
+    ['rig_task_id' => 'rig', 'action_id' => 92, 'post_process' => ['operation_type' => 'fbx2usdz', 'fps' => 30]],
+    ['rig_task_id' => 'rig', 'action_id' => 92, 'old_param' => true],
+];
+foreach ($invalidAnimationCases as $index => $candidate) {
+    $rejected = false;
+    try { AnimationRequestValidator::validate($candidate); }
+    catch (InvalidArgumentException) { $rejected = true; }
+    check($rejected, 'invalid v2 Animation request rejected #' . $index);
+}
 $validAdminToken = str_repeat('a', 48);
 check(!MeshyAdminAuth::isAuthorized(null, $validAdminToken), 'missing admin token rejected');
 check(!MeshyAdminAuth::isAuthorized($validAdminToken, null), 'missing server secret rejected');
@@ -222,6 +256,11 @@ $v1->createTask('rigging', ['model_url' => 'https://example.test/model.glb']);
 check(str_contains($requests[9]['url'], '/openapi/v1/rigging'), 'v1 Rigging create route');
 $v2->createTask('rigging', ['model_url' => 'https://example.test/model.glb']);
 check(str_contains($requests[10]['url'], '/openapi/v2/rigging'), 'v2 Rigging create route');
+$v1->createTask('animations', ['rig_task_id' => 'rig', 'action_id' => 1]);
+check(str_contains($requests[11]['url'], '/openapi/v1/animations'), 'v1 Animation create route');
+$v2->createTask('animations', ['rig_task_id' => 'rig', 'action_id' => 1]);
+check(str_contains($requests[12]['url'], '/openapi/v2/animations'), 'v2 Animation create route');
+
 
 
 
@@ -260,4 +299,4 @@ try {
     @rmdir($dir);
 }
 
-echo "PASS: Meshy bootstrap, HTTPS transport guard, admin auth gate, Image-to-3D, Multi-Image-to-3D, Retexture and Rigging v2 validation, v1/v2 routes, normalization, webhook versioning, JSON persistence\n";
+echo "PASS: Meshy bootstrap, HTTPS transport guard, admin auth gate, Image-to-3D, Multi-Image-to-3D, Retexture, Rigging and Animation v2 validation, v1/v2 routes, normalization, webhook versioning, JSON persistence\n";
