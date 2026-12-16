@@ -76,6 +76,13 @@ final class MultiImageTo3DRequestValidator
             }
         }
         }
+        if ($texturing) {
+            foreach (['texture_model', 'texture_prompt', 'texture_image_url'] as $key) {
+                if (array_key_exists($key, $payload) && !is_string($payload[$key])) {
+                    throw new InvalidArgumentException($key . ' must be a string.');
+                }
+            }
+        }
         if (($payload['should_texture'] ?? true) === true && isset($payload['texture_prompt']) && strlen($payload['texture_prompt']) > 800) {
             throw new InvalidArgumentException('texture_prompt must not exceed 800 characters.');
         }
@@ -148,13 +155,6 @@ final class MultiImageTo3DRequestValidator
 
         $texturing = ($payload['should_texture'] ?? true) === true;
         $textureModel = $payload['texture_model'] ?? null;
-        if ($texturing) {
-            foreach (['texture_model', 'texture_prompt', 'texture_image_url'] as $key) {
-                if (array_key_exists($key, $payload) && !is_string($payload[$key])) {
-                    throw new InvalidArgumentException($key . ' must be a string.');
-                }
-            }
-        }
         if ($texturing && $textureModel === null) {
             throw new InvalidArgumentException('texture_model is required when should_texture is true.');
         }
