@@ -23,6 +23,10 @@ final class RetextureRequestValidator
         if ($hasTask === $hasModel) {
             throw new InvalidArgumentException('Send exactly one of input_task_id or model_url.');
         }
+        if ((array_key_exists('input_task_id', $payload) && (!$hasTask || $hasModel))
+            || (array_key_exists('model_url', $payload) && (!$hasModel || $hasTask))) {
+            throw new InvalidArgumentException('input_task_id and model_url must be non-empty, and only one may be sent.');
+        }
 
         foreach (['input_task_id', 'model_url', 'texture_model', 'uv_mode', 'texture_prompt', 'texture_image_url'] as $key) {
             if (array_key_exists($key, $payload) && !is_string($payload[$key])) {
@@ -38,11 +42,17 @@ final class RetextureRequestValidator
         if (!isset($payload['texture_model']) || !in_array($payload['texture_model'], ['meshy-7', 'meshy-n1', 'meshy-6-lite'], true)) {
             throw new InvalidArgumentException('texture_model is required and must be meshy-7, meshy-n1, or meshy-6-lite.');
         }
-        if (isset($payload['uv_mode']) && !in_array($payload['uv_mode'], ['auto', 'preserve', 'regenerate'], true)) {
+        if (array_key_exists('uv_mode', $payload) && !in_array($payload['uv_mode'], ['auto', 'preserve', 'regenerate'], true)) {
             throw new InvalidArgumentException('uv_mode must be auto, preserve, or regenerate.');
         }
-        if (isset($payload['texture_resolution']) && !in_array($payload['texture_resolution'], ['2k', '4k', '8k'], true)) {
+        if (array_key_exists('texture_resolution', $payload) && !in_array($payload['texture_resolution'], ['2k', '4k', '8k'], true)) {
             throw new InvalidArgumentException('texture_resolution must be 2k, 4k, or 8k.');
+        }
+        if (isset($payload['texture_prompt']) && $payload['texture_prompt'] === '') {
+            throw new InvalidArgumentException('texture_prompt must not be empty.');
+        }
+        if (isset($payload['texture_image_url']) && $payload['texture_image_url'] === '') {
+            throw new InvalidArgumentException('texture_image_url must not be empty.');
         }
         if (isset($payload['texture_prompt']) && strlen($payload['texture_prompt']) > 800) {
             throw new InvalidArgumentException('texture_prompt must not exceed 800 characters.');
@@ -55,7 +65,7 @@ final class RetextureRequestValidator
         if (count($styleInputs) !== 1) {
             throw new InvalidArgumentException('Send exactly one of texture_prompt, texture_image_url, or multiview_image_urls.');
         }
-        if (isset($payload['multiview_image_urls'])) {
+        if (array_key_exists('multiview_image_urls', $payload)) {
             $images = $payload['multiview_image_urls'];
             if (!is_array($images) || !array_is_list($images) || count($images) < 1 || count($images) > 4) {
                 throw new InvalidArgumentException('multiview_image_urls must contain one to four images.');
@@ -86,7 +96,7 @@ final class RetextureRequestValidator
         if ($model === 'meshy-6-lite' && isset($payload['remove_lighting'])) {
             throw new InvalidArgumentException('remove_lighting is not supported with meshy-6-lite.');
         }
-        if (isset($payload['target_formats'])) {
+        if (array_key_exists('target_formats', $payload)) {
             if (!is_array($payload['target_formats']) || !array_is_list($payload['target_formats']) || $payload['target_formats'] === []) {
                 throw new InvalidArgumentException('target_formats must be a non-empty array.');
             }
