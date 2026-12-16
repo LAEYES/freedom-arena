@@ -25,6 +25,6 @@ Example private storage location (adjust to the hosting account):
 
 ## Current limits
 
-The classes are loaded by the Hostinger API entry point but no Meshy HTTP endpoint is exposed and no outbound request is made. Endpoint allowlisting, per-family request-parameter migration, webhook authentication/signature verification, event dispatch, fixture coverage for every task family, and production configuration remain outstanding.
+The classes are loaded by the Hostinger API entry point but no Meshy HTTP endpoint is exposed and no outbound request is made. The admin token gate is implemented and tested as a primitive, but no Meshy management route is exposed yet. Endpoint allowlisting, per-family request-parameter migration, documented webhook authentication/signature verification, event dispatch, fixture coverage for every task family, and production configuration remain outstanding. The Meshy migration reference supplied for this project documents the webhook version header but does not specify a sender-authentication signature; do not treat that header as authentication.
 
 Do not expose \`MESHY_API_KEY\` to browser code. Do not place task/event JSON storage under the public web root. Keep v1 as the default until a separately validated cutover.
