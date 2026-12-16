@@ -7,6 +7,14 @@ describe('RPGQG core', () => {
   const a: Card = { id: 'a', name: 'A', rarity: 'Common', power: 10, defense: 5, vitality: 20, xp: 50, level: 1 };
   const b: Card = { id: 'b', name: 'B', rarity: 'Common', power: 14, defense: 7, vitality: 30, xp: 100, level: 2 };
 
+  it('spawns new players on walkable terrain and repairs legacy blocked spawn coordinates', () => {
+    expect(base.worldTile).toEqual({ x: 30, y: 20 });
+    const legacy = normalizePlayer({ ...base, worldTile: { x: 0, y: 0 } });
+    expect(legacy.worldTile).toEqual({ x: 30, y: 20 });
+    const valid = normalizePlayer({ ...base, worldTile: { x: 12, y: 14 } });
+    expect(valid.worldTile).toEqual({ x: 12, y: 14 });
+  });
+
   it('validates starter state and rarity progression', () => {
     expect(isValidPlayerState(base)).toBe(true);
     expect(getNextRarity('Common')).toBe('Rare');
