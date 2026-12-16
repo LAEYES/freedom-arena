@@ -33,7 +33,7 @@ final class TextToImageRequestValidator
             throw new InvalidArgumentException('prompt is required and must be a non-empty string.');
         }
 
-        if (isset($payload['aspect_ratio'])) {
+        if (array_key_exists('aspect_ratio', $payload)) {
             if (!is_string($payload['aspect_ratio']) || !in_array($payload['aspect_ratio'], self::RATIOS, true)) {
                 throw new InvalidArgumentException('aspect_ratio is not supported.');
             }
@@ -42,13 +42,13 @@ final class TextToImageRequestValidator
             }
         }
 
-        if (isset($payload['background']) && !in_array($payload['background'], ['transparent', 'opaque'], true)) {
+        if (array_key_exists('background', $payload) && !in_array($payload['background'], ['transparent', 'opaque'], true)) {
             throw new InvalidArgumentException('background must be transparent or opaque.');
         }
         if (array_key_exists('generate_multi_view', $payload) && !is_bool($payload['generate_multi_view'])) {
             throw new InvalidArgumentException('generate_multi_view must be a boolean.');
         }
-        if (isset($payload['pose_mode']) && !in_array($payload['pose_mode'], ['a-pose', 't-pose'], true)) {
+        if (array_key_exists('pose_mode', $payload) && !in_array($payload['pose_mode'], ['a-pose', 't-pose'], true)) {
             throw new InvalidArgumentException('pose_mode must be a-pose or t-pose.');
         }
 
