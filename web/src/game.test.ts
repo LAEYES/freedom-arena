@@ -8,9 +8,9 @@ describe('RPGQG core', () => {
   const b: Card = { id: 'b', name: 'B', rarity: 'Common', power: 14, defense: 7, vitality: 30, xp: 100, level: 2 };
 
   it('spawns new players on walkable terrain and repairs legacy blocked spawn coordinates', () => {
-    expect(base.worldTile).toEqual({ x: 30, y: 20 });
+    expect(base.worldTile).toEqual(getSpawnTile());
     const legacy = normalizePlayer({ ...base, worldTile: { x: 0, y: 0 } });
-    expect(legacy.worldTile).toEqual({ x: 30, y: 20 });
+    expect(legacy.worldTile).toEqual(getSpawnTile());
     const valid = normalizePlayer({ ...base, worldTile: { x: 12, y: 14 } });
     expect(valid.worldTile).toEqual({ x: 12, y: 14 });
   });
