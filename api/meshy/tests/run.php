@@ -104,6 +104,49 @@ check(
     'v2 ignores texture options when Multi-Image task is untextured'
 );
 
+$validRetexture = RetextureRequestValidator::validate([
+    'input_task_id' => 'source_task',
+    'texture_prompt' => 'weathered bronze with turquoise patina',
+    'texture_model' => 'meshy-7',
+    'uv_mode' => 'preserve',
+    'texture_resolution' => '4k',
+    'enable_pbr' => true,
+    'target_formats' => ['glb', 'fbx'],
+]);
+check($validRetexture['texture_model'] === 'meshy-7', 'valid v2 Retexture request accepted');
+
+$invalidRetextureCases = [
+    ['texture_prompt' => 'bronze', 'texture_model' => 'meshy-7'],
+    ['input_task_id' => 'source', 'model_url' => 'https://cdn.example.test/model.glb', 'texture_prompt' => 'bronze', 'texture_model' => 'meshy-7'],
+    ['input_task_id' => 'source', 'texture_model' => 'meshy-7'],
+    ['input_task_id' => 'source', 'texture_prompt' => 'bronze'],
+    ['input_task_id' => 'source', 'texture_prompt' => 'bronze', 'texture_image_url' => 'style.png', 'texture_model' => 'meshy-7'],
+    ['input_task_id' => 'source', 'texture_prompt' => 'bronze', 'texture_model' => 'meshy-n1'],
+    ['input_task_id' => 'source', 'texture_image_url' => 'style.png', 'texture_model' => 'meshy-n1', 'enable_pbr' => true],
+    ['input_task_id' => 'source', 'texture_image_url' => 'style.png', 'texture_model' => 'meshy-n1', 'texture_resolution' => '4k'],
+    ['input_task_id' => 'source', 'multiview_image_urls' => ['front'], 'texture_model' => 'meshy-6-lite'],
+    ['input_task_id' => 'source', 'multiview_image_urls' => ['1', '2', '3', '4', '5'], 'texture_model' => 'meshy-7'],
+    ['input_task_id' => 'source', 'texture_prompt' => 'bronze', 'texture_model' => 'meshy-7', 'text_style_prompt' => 'legacy'],
+    ['input_task_id' => 'source', 'texture_prompt' => 'bronze', 'texture_model' => 'meshy-7', 'enable_original_uv' => true],
+    ['input_task_id' => 'source', 'texture_prompt' => 'bronze', 'texture_model' => 'meshy-7', 'hd_texture' => true],
+    ['input_task_id' => 'source', 'texture_prompt' => 'bronze', 'texture_model' => 'meshy-7', 'uv_mode' => 'keep'],
+    ['input_task_id' => 'source', 'texture_prompt' => 'bronze', 'texture_model' => 'meshy-n1', 'remove_lighting' => false],
+];
+foreach ($invalidRetextureCases as $index => $candidate) {
+    $rejected = false;
+    try { RetextureRequestValidator::validate($candidate); }
+    catch (InvalidArgumentException) { $rejected = true; }
+    check($rejected, 'invalid v2 Retexture request rejected #' . $index);
+}
+check(
+    RetextureRequestValidator::validate([
+        'model_url' => 'https://cdn.example.test/model.glb',
+        'multiview_image_urls' => ['front.png', 'side.png'],
+        'texture_model' => 'meshy-n1',
+    ])['texture_model'] === 'meshy-n1',
+    'Retexture N1 multi-view image input accepted'
+);
+
 $validAdminToken = str_repeat('a', 48);
 check(!MeshyAdminAuth::isAuthorized(null, $validAdminToken), 'missing admin token rejected');
 check(!MeshyAdminAuth::isAuthorized($validAdminToken, null), 'missing server secret rejected');
@@ -136,6 +179,11 @@ $v1->createTask('multi-image-to-3d', ['image_urls' => ['https://example.test/fro
 check(str_contains($requests[5]['url'], '/openapi/v1/multi-image-to-3d'), 'v1 Multi-Image-to-3D create route');
 $v2->createTask('multi-image-to-3d', ['image_urls' => ['https://example.test/front.png']]);
 check(str_contains($requests[6]['url'], '/openapi/v2/multi-image-to-3d'), 'v2 Multi-Image-to-3D create route');
+$v1->createTask('retexture', ['model_url' => 'https://example.test/model.glb', 'text_style_prompt' => 'legacy']);
+check(str_contains($requests[7]['url'], '/openapi/v1/retexture'), 'v1 Retexture create route');
+$v2->createTask('retexture', ['model_url' => 'https://example.test/model.glb', 'texture_prompt' => 'bronze', 'texture_model' => 'meshy-7']);
+check(str_contains($requests[8]['url'], '/openapi/v2/retexture'), 'v2 Retexture create route');
+
 
 
 check(MeshyClient::taskIdFromCreateResponse(['result' => 'legacy-id'], 'image-to-3d', 'v1') === 'legacy-id', 'v1 create ID extraction');
@@ -172,4 +220,4 @@ try {
     @rmdir($dir);
 }
 
-echo "PASS: Meshy bootstrap, HTTPS transport guard, admin auth gate, Image-to-3D and Multi-Image-to-3D v2 validation, v1/v2 routes, normalization, webhook versioning, JSON persistence\n";
+echo "PASS: Meshy bootstrap, HTTPS transport guard, admin auth gate, Image-to-3D, Multi-Image-to-3D and Retexture v2 validation, v1/v2 routes, normalization, webhook versioning, JSON persistence\n";
