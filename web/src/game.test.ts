@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyNpcInteraction, applyPoiReward, buildWorkshop, craftArtifact, createStarterPlayer, getMarketQuote, fuseCards, getCardFusionCost, getNextRarity, isValidPlayerState, normalizePlayer, upgradeCard, type Card } from './game';
-import { generateWorldEvent, getWorldEventPhase, getWorldEventPoint, getWorldEventProgress, zones } from './world';
+import { generateWorldEvent, getSpawnTile, getWorldEventPhase, getWorldEventPoint, getWorldEventProgress, zones } from './world';
 
 describe('RPGQG core', () => {
   const base = createStarterPlayer('Test');
@@ -8,11 +8,18 @@ describe('RPGQG core', () => {
   const b: Card = { id: 'b', name: 'B', rarity: 'Common', power: 14, defense: 7, vitality: 30, xp: 100, level: 2 };
 
   it('spawns new players on walkable terrain and repairs legacy blocked spawn coordinates', () => {
-    expect(base.worldTile).toEqual({ x: 30, y: 20 });
-    const legacy = normalizePlayer({ ...base, worldTile: { x: 0, y: 0 } });
-    expect(legacy.worldTile).toEqual({ x: 30, y: 20 });
-    const valid = normalizePlayer({ ...base, worldTile: { x: 12, y: 14 } });
-    expect(valid.worldTile).toEqual({ x: 12, y: 14 });
+    expect(base.worldTile).toEqual(getSpawnTile());
+    const { worldSchemaVersion: _currentSchema, ...legacySave } = base;
+    const legacy = normalizePlayer({ ...legacySave, worldTile: { x: 0, y: 0 } });
+    expect(legacy.worldTile).toEqual(getSpawnTile());
+    const valid = normalizePlayer({ ...base, worldTile: getSpawnTile() });
+    expect(valid.worldTile).toEqual(getSpawnTile());
+  });
+
+  it('migrates an unversioned legacy save without changing progression or inventory', () => {
+    const legacy = normalizePlayer({ name: 'Legacy', worldTile: { x: 30, y: 20 }, xp: 240, inventory: [{ itemId: 'wood', quantity: 7 }] });
+    expect(legacy).toMatchObject({ worldSchemaVersion: 2, name: 'Legacy', xp: 240, inventory: [{ itemId: 'wood', quantity: 7 }] });
+    expect(legacy.worldTile).toEqual(getSpawnTile());
   });
 
   it('validates starter state and rarity progression', () => {
@@ -104,9 +111,9 @@ describe('world events', () => {
     const event = generateWorldEvent(zones[0], 4, 10, 2, 100);
     const point = getWorldEventPoint(event);
     expect(point.x).toBeGreaterThanOrEqual(4);
-    expect(point.x).toBeLessThanOrEqual(55);
+    expect(point.x).toBeLessThanOrEqual(59);
     expect(point.y).toBeGreaterThanOrEqual(4);
-    expect(point.y).toBeLessThanOrEqual(35);
+    expect(point.y).toBeLessThanOrEqual(59);
   });
 
   it('clamps progress and exposes lifecycle phases', () => {

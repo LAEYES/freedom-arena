@@ -1,4 +1,4 @@
-import type { PlayerState } from '../game';
+import { normalizePlayer, type PlayerState } from '../game';
 
 const API_URL = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '')
   || new URL('./api', window.location.href).toString().replace(/\/$/, '');
@@ -37,7 +37,7 @@ async function ensureSession(): Promise<PlayerSession> {
 }
 
 function normalizeApiPlayer(player: PlayerState): PlayerState {
-  return {
+  return normalizePlayer({
     ...player,
     npcMemories: Array.isArray(player.npcMemories) ? player.npcMemories : [],
     visitedPoiIds: Array.isArray(player.visitedPoiIds) ? player.visitedPoiIds : [],
@@ -48,7 +48,7 @@ function normalizeApiPlayer(player: PlayerState): PlayerState {
     professions: Array.isArray(player.professions) ? player.professions : [],
     artifacts: Array.isArray(player.artifacts) ? player.artifacts : [],
     buildings: Array.isArray(player.buildings) ? player.buildings : [],
-  };
+  });
 }
 
 async function playerRequest(path: string, init: RequestInit = {}) {
