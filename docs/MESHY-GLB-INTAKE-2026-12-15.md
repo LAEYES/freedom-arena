@@ -18,7 +18,7 @@ The manifest records the SHA-256, byte size and inspected GLB structure for each
 
 ## Runtime integration policy
 
-The current Babylon.js world renderer already imports GLB assets from `/assets/3d/` and keeps procedural geometry as a fallback. The five files are present in the repository, but this intake catalog does not automatically attach the unknown models to live gameplay. First complete SHA-256 verification, glTF validation, visual classification, scale/origin review and a browser smoke test.
+The Babylon.js world renderer does not yet attach these five GLB assets to live gameplay. Earlier placeholder paths (`buildings/frontier-command-hub.glb` and `resources/eclipse-crystal-node.glb`) did not match the catalog and have been removed. The renderer keeps procedural geometry as a fallback. First complete SHA-256 verification, glTF validation, visual classification, scale/origin review and a browser smoke test; only then add explicit manifest-backed runtime references.
 
 Unknown assets remain non-interactive and non-authoritative. Gameplay collision, harvesting, ownership and persistence must remain in the logical world model.
 
@@ -27,7 +27,7 @@ Unknown assets remain non-interactive and non-authoritative. Gameplay collision,
 - [x] Upload all five GLB files to `web/public/assets/3d/meshy/`.
 - [ ] Verify SHA-256 against the manifest in CI or locally.
 - [ ] Run glTF validation.
-- [ ] Import each GLB into a Babylon.js test scene.
+- [ ] Import each GLB into an isolated Babylon.js asset-preview scene.
 - [ ] Confirm textures, material appearance, scale and pivot.
-- [ ] Classify each model with user approval.
+- [ ] Classify each model visually before assigning a production role.
 - [ ] Add approved runtime references and test the world renderer.
