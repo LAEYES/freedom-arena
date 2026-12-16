@@ -307,6 +307,55 @@ foreach ($invalidTextToImageCases as $index => $candidate) {
     check($rejected, 'invalid v2 Text-to-Image request rejected #' . $index);
 }
 
+$validTextMotion = TextToMotionRequestValidator::validate([
+    'prompt' => 'A fantasy warrior performs a controlled sword slash and returns to guard',
+    'duration' => 3.5,
+]);
+check($validTextMotion['mode'] === 'swift', 'Text-to-Motion defaults to EU-compatible swift mode');
+check($validTextMotion['duration'] === 3.5, 'Text-to-Motion accepts half-second duration increments');
+$invalidTextMotionCases = [
+    [],
+    ['prompt' => '', 'duration' => 3],
+    ['prompt' => str_repeat('x', 401), 'duration' => 3],
+    ['prompt' => 'Walk', 'duration' => 1.5],
+    ['prompt' => 'Walk', 'duration' => 3.2],
+    ['prompt' => 'Walk', 'duration' => 10.5],
+    ['prompt' => 'Walk', 'duration' => 3, 'mode' => 'prime'],
+    ['prompt' => 'Walk', 'duration' => 3, 'mode' => null],
+    ['prompt' => 'Walk', 'duration' => 3, 'unknown' => true],
+];
+foreach ($invalidTextMotionCases as $index => $candidate) {
+    $rejected = false;
+    try { TextToMotionRequestValidator::validate($candidate); }
+    catch (InvalidArgumentException) { $rejected = true; }
+    check($rejected, 'invalid Text-to-Motion request rejected #' . $index);
+}
+
+$validVideoMotion = VideoToMotionRequestValidator::validate([
+    'video_url' => 'https://cdn.example.test/motion.mp4',
+]);
+check($validVideoMotion['video_url'] === 'https://cdn.example.test/motion.mp4', 'public HTTPS Video-to-Motion URL accepted');
+$validVideoDataUri = VideoToMotionRequestValidator::validate([
+    'video_url' => 'data:video/mp4;base64,AAAA',
+]);
+check(str_starts_with($validVideoDataUri['video_url'], 'data:video/mp4;'), 'small base64 video data URI accepted');
+$invalidVideoMotionCases = [
+    [],
+    ['video_url' => ''],
+    ['video_url' => 'file:///etc/passwd'],
+    ['video_url' => 'http://127.0.0.1/private.mp4'],
+    ['video_url' => 'https://user:pass@example.test/video.mp4'],
+    ['video_url' => 'data:application/pdf;base64,AAAA'],
+    ['video_url' => 'data:video/mp4;base64,not base64!'],
+    ['video_url' => 'https://cdn.example.test/video.mp4', 'prompt' => 'unknown'],
+];
+foreach ($invalidVideoMotionCases as $index => $candidate) {
+    $rejected = false;
+    try { VideoToMotionRequestValidator::validate($candidate); }
+    catch (InvalidArgumentException) { $rejected = true; }
+    check($rejected, 'invalid Video-to-Motion request rejected #' . $index);
+}
+
 $validAdminToken = str_repeat('a', 48);
 check(!MeshyAdminAuth::isAuthorized(null, $validAdminToken), 'missing admin token rejected');
 check(!MeshyAdminAuth::isAuthorized($validAdminToken, null), 'missing server secret rejected');
@@ -371,6 +420,14 @@ $v1->createTask('text-to-image', ['ai_model' => 'nano-banana', 'prompt' => 'lega
 check(str_contains($requests[20]['url'], '/openapi/v1/text-to-image'), 'v1 Text-to-Image create route');
 $v2->createTask('text-to-image', ['ai_model' => 'nano-banana-2-1', 'prompt' => 'transparent image']);
 check(str_contains($requests[21]['url'], '/openapi/v2/text-to-image'), 'v2 Text-to-Image create route');
+$v1->createTask('text-to-motion', TextToMotionRequestValidator::validate(['prompt' => 'A character walks forward', 'duration' => 4]));
+check(str_contains($requests[22]['url'], '/openapi/v1/text-to-motion'), 'v1 Text-to-Motion create route');
+$v2->createTask('text-to-motion', TextToMotionRequestValidator::validate(['prompt' => 'A character walks forward', 'duration' => 4]));
+check(str_contains($requests[23]['url'], '/openapi/v2/text-to-motion'), 'v2 Text-to-Motion create route');
+$v1->createTask('video-to-motion', VideoToMotionRequestValidator::validate(['video_url' => 'https://cdn.example.test/clip.mp4']));
+check(str_contains($requests[24]['url'], '/openapi/v1/video-to-motion'), 'v1 Video-to-Motion create route');
+$v2->createTask('video-to-motion', VideoToMotionRequestValidator::validate(['video_url' => 'https://cdn.example.test/clip.mp4']));
+check(str_contains($requests[25]['url'], '/openapi/v2/video-to-motion'), 'v2 Video-to-Motion create route');
 
 
 
@@ -413,4 +470,4 @@ try {
     @rmdir($dir);
 }
 
-echo "PASS: Meshy bootstrap, HTTPS transport guard, admin auth gate, Image-to-3D, Multi-Image-to-3D, Text-to-Image, Retexture, Rigging, Animation and model transformation v2 validation, v1/v2 routes and animation library query, normalization, webhook versioning, JSON persistence\n";
+echo "PASS: Meshy bootstrap, HTTPS transport guard, admin auth gate, Image-to-3D, Multi-Image-to-3D, Text-to-Image, Text-to-Motion, Video-to-Motion, Retexture, Rigging, Animation and model transformation validation, v1/v2 routes and animation library query, normalization, webhook versioning, JSON persistence\n";
