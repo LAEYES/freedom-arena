@@ -24,10 +24,10 @@ final class AnimationRequestValidator
             throw new InvalidArgumentException('Send exactly one of action_id, action_ids, or motion_task_id.');
         }
 
-        if (isset($payload['action_id']) && (!is_int($payload['action_id']) || $payload['action_id'] < 0)) {
+        if (array_key_exists('action_id', $payload) && (!is_int($payload['action_id']) || $payload['action_id'] < 0)) {
             throw new InvalidArgumentException('action_id must be a non-negative integer.');
         }
-        if (isset($payload['action_ids'])) {
+        if (array_key_exists('action_ids', $payload)) {
             $ids = $payload['action_ids'];
             if (!is_array($ids) || !array_is_list($ids) || count($ids) < 1 || count($ids) > 10) {
                 throw new InvalidArgumentException('action_ids must contain one to ten action IDs.');
@@ -41,7 +41,7 @@ final class AnimationRequestValidator
                 throw new InvalidArgumentException('action_ids must not contain duplicates.');
             }
         }
-        if (isset($payload['motion_task_id']) && (!is_string($payload['motion_task_id']) || $payload['motion_task_id'] === '')) {
+        if (array_key_exists('motion_task_id', $payload) && (!is_string($payload['motion_task_id']) || $payload['motion_task_id'] === '')) {
             throw new InvalidArgumentException('motion_task_id must be a non-empty string.');
         }
 
