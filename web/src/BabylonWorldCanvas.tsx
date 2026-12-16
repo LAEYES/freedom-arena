@@ -100,8 +100,8 @@ function createWorldNameplate(
   ctx.strokeStyle = accent;
   ctx.lineWidth = 4;
   ctx.strokeRect(5, 5, 502, 118);
-  texture.drawText(title.slice(0, 28), 24, 57, 'bold 30px Arial', '#f7f1e7', null, null, true);
-  texture.drawText(subtitle.slice(0, 42), 24, 94, '22px Arial', '#b9c5d5', null, null, true);
+  texture.drawText(title.slice(0, 28), 24, 57, 'bold 30px Arial', '#f7f1e7', null, true, true);
+  texture.drawText(subtitle.slice(0, 42), 24, 94, '22px Arial', '#b9c5d5', null, true, true);
   texture.update();
   const plane = MeshBuilder.CreatePlane('world-nameplate-' + id, { width: 2.15, height: 0.54 }, scene);
   plane.position.copyFrom(position);
