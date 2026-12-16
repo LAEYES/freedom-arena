@@ -9,7 +9,8 @@ describe('RPGQG core', () => {
 
   it('spawns new players on walkable terrain and repairs legacy blocked spawn coordinates', () => {
     expect(base.worldTile).toEqual(getSpawnTile());
-    const legacy = normalizePlayer({ ...base, worldTile: { x: 0, y: 0 } });
+    const { worldSchemaVersion: _currentSchema, ...legacySave } = base;
+    const legacy = normalizePlayer({ ...legacySave, worldTile: { x: 0, y: 0 } });
     expect(legacy.worldTile).toEqual(getSpawnTile());
     const valid = normalizePlayer({ ...base, worldTile: getSpawnTile() });
     expect(valid.worldTile).toEqual(getSpawnTile());
