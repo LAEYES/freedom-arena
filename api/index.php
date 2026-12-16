@@ -44,6 +44,54 @@ if (str_starts_with($route, '/meshy/')) {
         $transport = new MeshyCurlTransport();
         $client = MeshyClient::fromEnvironment($transport);
 
+        $motionRoutes = [
+            '/meshy/tasks/text-to-motion' => ['endpoint' => 'text-to-motion', 'max_bytes' => 65536],
+            '/meshy/tasks/video-to-motion' => ['endpoint' => 'video-to-motion', 'max_bytes' => 280000000],
+        ];
+        if ($method === 'POST' && isset($motionRoutes[$route])) {
+            $motionRoute = $motionRoutes[$route];
+            $endpoint = $motionRoute['endpoint'];
+            $maxBytes = $motionRoute['max_bytes'];
+            $length = (int)($_SERVER['CONTENT_LENGTH'] ?? 0);
+            if ($length > $maxBytes) respond(['error' => 'payload_too_large'], 413);
+            $raw = file_get_contents('php://input');
+            if ($raw === false || strlen($raw) > $maxBytes) respond(['error' => 'payload_too_large'], 413);
+            $payload = json_decode($raw, true);
+            if (!is_array($payload) || array_is_list($payload)) respond(['error' => 'invalid_json_object'], 400);
+
+            // Motion input schemas are stable across v1/v2. Force the EU-compatible swift mode.
+            $payload = $endpoint === 'text-to-motion'
+                ? TextToMotionRequestValidator::validate($payload)
+                : VideoToMotionRequestValidator::validate($payload);
+
+            // Prepare private storage before the billable create request when configured.
+            $store = null;
+            $storageDir = getenv('MESHY_STORAGE_DIR');
+            if (is_string($storageDir) && $storageDir !== '') $store = new JsonTaskStore($storageDir);
+
+            $version = $client->configuredVersion();
+            $upstream = $client->createTask($endpoint, $payload);
+            $upstreamStatus = (int)($upstream['status'] ?? 502);
+            if ($upstreamStatus < 200 || $upstreamStatus >= 300 || !is_array($upstream['body'] ?? null)) {
+                respond(['error' => 'meshy_upstream_error', 'details' => $upstream['body'] ?? null], $upstreamStatus >= 400 && $upstreamStatus < 600 ? $upstreamStatus : 502);
+            }
+            $taskId = MeshyClient::taskIdFromCreateResponse($upstream['body'], $endpoint, $version);
+            $response = $version === 'v2'
+                ? MeshyTaskNormalizer::normalizeTask($upstream['body'], 'v2')
+                : ['task_id' => $taskId, 'source_version' => 'v1', 'raw' => $upstream['body']];
+
+            $stored = false;
+            if ($store !== null) {
+                try {
+                    $store->putTask($taskId, $version, $upstream['body']);
+                    $stored = true;
+                } catch (Throwable $storageError) {
+                    respond(['task' => $response, 'storage_persisted' => false, 'warning' => 'task_created_but_storage_failed'], 202);
+                }
+            }
+            respond(['task' => $response, 'storage_persisted' => $stored], 202);
+        }
+
         if ($method === 'POST' && $route === '/meshy/tasks/text-to-image') {
             $length = (int)($_SERVER['CONTENT_LENGTH'] ?? 0);
             if ($length > 1024 * 1024) respond(['error' => 'payload_too_large'], 413);
