@@ -5,6 +5,7 @@ declare(strict_types=1);
  * Loads the isolated Meshy integration primitives.
  * This file performs no network, filesystem, or database operation.
  */
+require_once __DIR__ . '/AdminAuth.php';
 require_once __DIR__ . '/JsonTaskStore.php';
 require_once __DIR__ . '/MeshyClient.php';
 require_once __DIR__ . '/MeshyTaskNormalizer.php';
