@@ -24,6 +24,9 @@ $validImageRequest = ImageTo3DRequestValidator::validate([
     'should_texture' => true,
     'texture_model' => 'meshy-7',
     'target_formats' => ['glb', 'fbx'],
+    'image_enhancement' => true,
+    'remove_lighting' => true,
+    'moderation' => false,
 ]);
 check($validImageRequest['ai_model'] === 'meshy-7.5', 'valid v2 Image-to-3D request accepted');
 
