@@ -1,5 +1,3 @@
-import type { PlayerState } from '../game';
-
 export const WORLD_SAVE_SCHEMA_VERSION = 2 as const;
 export const LEGACY_WORLD_WIDTH = 60;
 export const LEGACY_WORLD_HEIGHT = 40;
