@@ -13,6 +13,10 @@ Ce README constitue le document d'entrée du dépôt : vision produit, principes
 
 ---
 
+## Stratégie produit
+
+La vision de sortie, la boucle de jeu, les critères de qualité et la feuille de route de rétention sont documentés dans [PRODUCT-DIRECTION-ECLIPSE-REALMS.md](docs/PRODUCT-DIRECTION-ECLIPSE-REALMS.md).
+
 ## Sommaire
 
 - [1. Vision du projet](#1-vision-du-projet)
