@@ -1,0 +1,95 @@
+{
+  "schemaVersion": "1.0.0",
+  "project": "Freedom Arena",
+  "engine": "Babylon.js",
+  "source": "Meshy",
+  "collection": "2026-12-15 exports",
+  "classificationStatus": "pending_user_visual_validation",
+  "runtimePolicy": {
+    "logicalGrid": "60x40",
+    "coordinateMapping": "render-only; game state remains in world model",
+    "preferredFormat": "glb",
+    "fallback": "procedural scene remains active if a GLB is missing or fails to import",
+    "interaction": "disabled until asset role and gameplay contract are validated"
+  },
+  "assets": [
+    {
+      "id": "meshy_001_e6312755",
+      "file": "meshy/inbox/meshy_001_e6312755.glb",
+      "sourceFilename": "export_Meshy_AI_2026-12-15_9cbabd.glb",
+      "sha256": "e63127559f78c7523d77e695ac9246722624eecd75c1a7c9c452f533def8e552",
+      "sizeBytes": 5833732,
+      "meshCount": 1,
+      "materialCount": 1,
+      "textureCount": 1,
+      "animationCount": 0,
+      "classification": "unclassified",
+      "intendedRole": null,
+      "status": "pending_binary_import"
+    },
+    {
+      "id": "meshy_002_8e45042f",
+      "file": "meshy/inbox/meshy_002_8e45042f.glb",
+      "sourceFilename": "export_Meshy_AI_2026-12-15_c63894.glb",
+      "sha256": "8e45042f8d43fda848d3ef96eec7b930a6c34d7edc997c37789fb3638fda52ff",
+      "sizeBytes": 5683020,
+      "meshCount": 1,
+      "materialCount": 1,
+      "textureCount": 1,
+      "animationCount": 0,
+      "classification": "unclassified",
+      "intendedRole": null,
+      "status": "pending_binary_import"
+    },
+    {
+      "id": "meshy_003_3f289a50",
+      "file": "meshy/inbox/meshy_003_3f289a50.glb",
+      "sourceFilename": "export_Meshy_AI_2026-12-15_ceac91.glb",
+      "sha256": "3f289a502211a7b5d87595e7ae0ad8c4c25e84d57dd121f25357c33fa2b4e56a",
+      "sizeBytes": 5384624,
+      "meshCount": 1,
+      "materialCount": 1,
+      "textureCount": 1,
+      "animationCount": 0,
+      "classification": "unclassified",
+      "intendedRole": null,
+      "status": "pending_binary_import"
+    },
+    {
+      "id": "meshy_004_ea5fd455",
+      "file": "meshy/inbox/meshy_004_ea5fd455.glb",
+      "sourceFilename": "export_Meshy_AI_2026-12-15_d8ac3b.glb",
+      "sha256": "ea5fd4553904d09ef11e4f7d6a3bfbeb779161f0feff41ba7cf651495ae73408",
+      "sizeBytes": 4615188,
+      "meshCount": 1,
+      "materialCount": 1,
+      "textureCount": 1,
+      "animationCount": 0,
+      "classification": "unclassified",
+      "intendedRole": null,
+      "status": "pending_binary_import"
+    },
+    {
+      "id": "meshy_005_198468fc",
+      "file": "meshy/inbox/meshy_005_198468fc.glb",
+      "sourceFilename": "export_Meshy_AI_2026-12-15_e42077.glb",
+      "sha256": "198468fcbb9823be07e54a49388422ab982b13172d283efb03717dcacf1ebdfe",
+      "sizeBytes": 4465540,
+      "meshCount": 1,
+      "materialCount": 1,
+      "textureCount": 1,
+      "animationCount": 0,
+      "classification": "unclassified",
+      "intendedRole": null,
+      "status": "pending_binary_import"
+    }
+  ],
+  "integrationGates": [
+    "Copy the five GLB files to web/public/assets/3d/meshy/inbox/ without changing their content.",
+    "Verify each copied file against assets[].sha256 before runtime use.",
+    "Run glTF validation and a Babylon.js import smoke test.",
+    "Visually classify each model before assigning a production role or scene anchor.",
+    "Set explicit scale, pivot, placement and collision policy per approved asset.",
+    "Keep collision, harvesting, ownership and other gameplay state in the logical world model."
+  ]
+}
