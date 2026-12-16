@@ -41,7 +41,8 @@ if (str_starts_with($route, '/meshy/')) {
     if (!is_string($apiKey) || $apiKey === '') respond(['error' => 'meshy_not_configured'], 503);
 
     try {
-        $client = MeshyClient::fromEnvironment(new MeshyCurlTransport());
+        $transport = new MeshyCurlTransport();
+        $client = MeshyClient::fromEnvironment($transport);
 
         if ($method === 'POST' && $route === '/meshy/tasks/image-to-3d') {
             $length = (int)($_SERVER['CONTENT_LENGTH'] ?? 0);
@@ -84,6 +85,8 @@ if (str_starts_with($route, '/meshy/')) {
         }
 
         if ($method !== 'GET') respond(['error' => 'method_not_allowed'], 405);
+        // Task reads always use the unified v2 endpoint, even while creates default to v1.
+        $client = new MeshyClient($apiKey, 'v2', $transport);
         if ($route === '/meshy/tasks') {
             $query = [];
             if (isset($_GET['type'])) {
