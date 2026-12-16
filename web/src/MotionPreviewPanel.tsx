@@ -104,7 +104,7 @@ export function MotionPreviewPanel() {
 
   return <section className="panel motion-preview-panel">
     <div><span className="eyebrow">MOTION PIPELINE · BABYLON.JS</span><h2>Atelier de prévisualisation des mouvements</h2>
-      <p>Lecture locale d’un clip GLB Video-to-Motion. Aucun appel de génération et aucun crédit Meshy consommé.</p>
+      <p>Lecture locale d’un clip GLB Video-to-Motion ou d’une animation Meshy retargetée. Aucun appel de génération et aucun crédit Meshy consommé.</p>
     </div>
     <form className="motion-preview-form" onSubmit={loadClip}>
       <label htmlFor="motion-preview-url">URL signée du clip GLB Meshy</label>
@@ -117,6 +117,6 @@ export function MotionPreviewPanel() {
       <span>{message}</span>
       {durationMs !== null && <small>{(durationMs / 1000).toFixed(2)} s · 30 FPS estimés</small>}
     </div>
-    <p className="motion-preview-note">Text-to-Motion en mode swift fournit un fichier BVH, pas un GLB. Son application à un héros ou ennemi nécessite d’abord un retargeting via l’API Animations Meshy, avec son identifiant de rig. Cette étape n’est pas simulée ici.</p>
+    <p className="motion-preview-note">Text-to-Motion en mode swift fournit un fichier BVH. Pour l’appliquer au héros ou à l’ennemi, transmettre son task_id à l’API Animations Meshy avec le rig_task_id du personnage ; prévisualiser ensuite le GLB d’animation retourné. Le BVH brut n’est pas chargé directement par ce lecteur.</p>
   </section>;
 }
