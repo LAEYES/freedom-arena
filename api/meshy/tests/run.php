@@ -35,6 +35,7 @@ $invalidImageCases = [
     ['image_url' => 'https://cdn.example.test/a.png', 'should_texture' => true, 'texture_model' => 'meshy-7', 'texture_prompt' => 'stone', 'texture_image_url' => 'https://cdn.example.test/style.png'],
     ['image_url' => 'https://cdn.example.test/a.png', 'auto_polycount' => true, 'target_polycount' => 1000],
     ['image_url' => 'https://cdn.example.test/a.png', 'thumbnail_resolution' => 768],
+    ['image_url' => 'https://cdn.example.test/a.png', 'target_formats' => []],
     ['image_url' => 'https://cdn.example.test/a.png', 'ai_model' => 'unknown-model'],
     ['image_url' => 'https://cdn.example.test/a.png', 'pose_mode' => 'upright'],
     ['image_url' => 'https://cdn.example.test/a.png', 'should_texture' => true, 'texture_model' => 'meshy-n1', 'texture_prompt' => 'stone'],
@@ -52,7 +53,7 @@ check(
     'input_task_id with untextured output accepted'
 );
 check(
-    ImageTo3DRequestValidator::validate(['image_url' => 'https://cdn.example.test/a.png', 'should_texture' => false, 'enable_pbr' => true])['enable_pbr'] === true,
+    ImageTo3DRequestValidator::validate(['image_url' => 'https://cdn.example.test/a.png', 'should_texture' => false, 'enable_pbr' => true, 'texture_model' => 'meshy-n1', 'texture_prompt' => 'ignored when untextured', 'texture_resolution' => '4k'])['enable_pbr'] === true,
     'v2 ignores texture options when should_texture is false'
 );
 
