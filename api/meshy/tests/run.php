@@ -8,6 +8,13 @@ function check(bool $condition, string $message): void
     if (!$condition) throw new RuntimeException('FAIL: ' . $message);
 }
 
+$validAdminToken = str_repeat('a', 48);
+check(!MeshyAdminAuth::isAuthorized(null, $validAdminToken), 'missing admin token rejected');
+check(!MeshyAdminAuth::isAuthorized($validAdminToken, null), 'missing server secret rejected');
+check(!MeshyAdminAuth::isAuthorized('wrong-token', $validAdminToken), 'incorrect admin token rejected');
+check(!MeshyAdminAuth::isAuthorized('short', 'short'), 'weak configured admin secret rejected');
+check(MeshyAdminAuth::isAuthorized($validAdminToken, $validAdminToken), 'valid admin token accepted');
+
 $requests = [];
 $transport = static function (string $method, string $url, array $headers, ?string $body) use (&$requests): array {
     $requests[] = compact('method', 'url', 'headers', 'body');
@@ -62,4 +69,4 @@ try {
     @rmdir($dir);
 }
 
-echo "PASS: Meshy bootstrap, v1/v2 routes, normalization, webhook versioning, JSON persistence\n";
+echo "PASS: Meshy bootstrap, admin auth gate, v1/v2 routes, normalization, webhook versioning, JSON persistence\n";
