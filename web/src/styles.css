@@ -149,3 +149,68 @@ input{border-color:var(--fa-line-strong);background:#091321}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Mobile world map layout correction */
+.world-map{
+  height:clamp(340px,62vh,560px);
+  min-height:340px;
+  isolation:isolate;
+}
+.world-map>.world-canvas-layer,
+.world-map>.world-babylon-canvas{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  min-height:0;
+}
+.world-map>.world-canvas-layer>.tile-canvas{
+  min-height:0;
+}
+.world-map>.zone-node{
+  z-index:5;
+  top:auto!important;
+  bottom:12px!important;
+  width:calc(33.333% - 12px);
+  min-width:0;
+  max-width:210px;
+  padding:8px 9px;
+  overflow:hidden;
+  border-radius:10px;
+  background:rgba(9,18,29,.94);
+  backdrop-filter:blur(10px);
+  box-shadow:0 4px 16px rgba(0,0,0,.4);
+}
+.world-map>.zone-node:nth-of-type(1){left:10px!important;right:auto!important}
+.world-map>.zone-node:nth-of-type(2){left:50%!important;right:auto!important;transform:translateX(-50%)}
+.world-map>.zone-node:nth-of-type(3){left:auto!important;right:10px!important}
+.world-map>.zone-node strong{
+  display:block;
+  overflow:hidden;
+  font-size:clamp(10px,2.7vw,13px);
+  line-height:1.15;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.world-map>.zone-node span{
+  overflow:hidden;
+  font-size:9px;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.world-map>.zone-node:disabled{opacity:.55}
+.world-layout{min-width:0}
+.world-map,.zone-info{min-width:0}
+.zone-info{overflow-wrap:anywhere}
+.tile-canvas{image-rendering:auto}
+@media(max-width:640px){
+  .world-map{height:clamp(340px,58vh,470px);min-height:340px}
+  .world-map>.zone-node{bottom:9px!important;width:calc(33.333% - 10px);padding:7px 6px}
+  .world-map>.zone-node:nth-of-type(1){left:8px!important}
+  .world-map>.zone-node:nth-of-type(3){right:8px!important}
+  .world-map>.zone-node strong{font-size:10px}
+  .world-map>.zone-node span{font-size:8px}
+  .zone-info{padding:12px}
+  .zone-info p{font-size:13px;line-height:1.45}
+}
