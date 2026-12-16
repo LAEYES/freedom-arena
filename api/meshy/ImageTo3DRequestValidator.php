@@ -98,8 +98,29 @@ final class ImageTo3DRequestValidator
         if (($payload['should_texture'] ?? true) === true && empty($payload['texture_model'])) {
             throw new InvalidArgumentException('texture_model is required when should_texture is true.');
         }
-        if (($payload['should_texture'] ?? true) === false && ($payload['enable_pbr'] ?? false) === true) {
-            throw new InvalidArgumentException('enable_pbr cannot be true when should_texture is false.');
+                $aiModel = $payload['ai_model'] ?? 'latest';
+        $textureModel = $payload['texture_model'] ?? null;
+        if (isset($payload['texture_resolution']) && $textureModel !== 'meshy-7' && $payload['texture_resolution'] !== '2k') {
+            throw new InvalidArgumentException('Only meshy-7 supports texture resolutions above 2k.');
+        }
+        if ($textureModel === 'meshy-n1' && (isset($payload['texture_prompt']) || ($payload['enable_pbr'] ?? false) === true)) {
+            throw new InvalidArgumentException('meshy-n1 does not support texture_prompt or enable_pbr.');
+        }
+        if (isset($payload['geometry_resolution']) && $payload['geometry_resolution'] !== 'standard'
+            && !in_array($aiModel, ['latest', 'meshy-standard-latest', 'meshy-7.5', 'meshy-7.1'], true)) {
+            throw new InvalidArgumentException('geometry_resolution 2k/4k requires a supported Meshy 7 standard model.');
+        }
+        if (($payload['auto_polycount'] ?? false) === true
+            && !in_array($aiModel, ['meshy-t2.5', 'meshy-t3-preview', 'meshy-smart-topology-latest'], true)) {
+            throw new InvalidArgumentException('auto_polycount requires a supported Smart Topology model.');
+        }
+        if (($payload['add_low_poly'] ?? false) === true) {
+            if (!in_array($aiModel, ['latest', 'meshy-standard-latest', 'meshy-7.5'], true)) {
+                throw new InvalidArgumentException('add_low_poly requires Meshy 7.5.');
+            }
+            if ($textureModel !== null && $textureModel !== 'meshy-7') {
+                throw new InvalidArgumentException('add_low_poly with texturing requires texture_model meshy-7.');
+            }
         }
         if (isset($payload['texture_prompt'], $payload['texture_image_url'])) {
             throw new InvalidArgumentException('Send texture_prompt or texture_image_url, not both.');
