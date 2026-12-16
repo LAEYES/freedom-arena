@@ -295,10 +295,8 @@ function WorldCanvas({ zoneId, waypoint, worldTile, worldThreat, worldResources,
         if(environment.weather==='frost'){sceneCtx.fillStyle='rgba(180,215,255,.08)';sceneCtx.fillRect(0,0,rect.width,rect.height);}
         if(worldThreat>=4){sceneCtx.fillStyle='rgba(150,30,40,'+Math.min(.18,(worldThreat-3)*.03)+')';sceneCtx.fillRect(0,0,rect.width,rect.height);}
         sceneCtx.strokeStyle='#3b5684';sceneCtx.lineWidth=2;sceneCtx.strokeRect(12,12,rect.width-24,rect.height-24);
-        sceneCtx.fillStyle='#dce7ff';sceneCtx.font='600 14px Inter,sans-serif';sceneCtx.fillText(zone.name,24,38);
         const mapPoi=zone.pointsOfInterest.map((name,index)=>({name,x:Math.floor((index+1)*60/(zone.pointsOfInterest.length+1)),y:5+index*8}));
         mapPoi.forEach((poi)=>{const sx=(poi.x-cameraX)*tile+tile/2,sy=(poi.y-cameraY)*tile+tile/2;if(sx<-40||sy<-40||sx>rect.width+40||sy>rect.height+40)return;drawPixelPoi(sceneCtx,sx,sy,30);sceneCtx.fillStyle='#ead9ad';sceneCtx.font='600 10px Inter,sans-serif';sceneCtx.fillText(poi.name,sx+20,sy+3);});
-        zone.pointsOfInterest.forEach((name,index)=>{const x=24+((index+1)*(rect.width-48))/(zone.pointsOfInterest.length+1),y=rect.height*(index%2===0?.42:.68);sceneCtx.fillStyle='#9db4e8';sceneCtx.beginPath();sceneCtx.arc(x,y,7,0,Math.PI*2);sceneCtx.fill();sceneCtx.fillStyle='#c9d7f5';sceneCtx.font='11px Inter,sans-serif';sceneCtx.fillText(name,x+10,y+4);});
         npcs.forEach((npc)=>{const sx=(npc.x-cameraX)*tile+tile/2,sy=(npc.y-cameraY)*tile+tile/2;if(sx<-48||sy<-48||sx>rect.width+48||sy>rect.height+48)return;const accent=npc.faction==='Aegis'?'#8fa9e8':npc.faction==='Nomads'?'#d8b56a':'#ad8ee8';drawPixelCharacter(sceneCtx,sx,sy,34,accent,npc.faction==='Eclipse');sceneCtx.fillStyle='#e5ebfa';sceneCtx.font='600 9px Inter,sans-serif';sceneCtx.fillText(npc.activity.toUpperCase(),sx+22,sy+3);});
         const pressure=getZoneFactionPressure(zone,factionInfluence);
         const pressureColor=pressure.status==='dominant'?'rgba(120,180,255,.75)':pressure.status==='contested'?'rgba(220,190,110,.75)':pressure.status==='weak'?'rgba(230,110,130,.8)':'rgba(160,180,210,.65)';
