@@ -79,6 +79,10 @@ export function getTile(x: number, y: number, width = WORLD_WIDTH, height = WORL
   if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 || x >= width || y >= height) {
     return { x, y, kind: 'wall', walkable: false };
   }
+  // Keep the playable world bounded; outer ring is an impassable cliff/wall.
+  if (x === 0 || y === 0 || x === width - 1 || y === height - 1) {
+    return { x, y, kind: 'wall', walkable: false };
+  }
   const generated = sampleWorldTile(ACTIVE_WORLD_SEED, x, y);
   const kind: TileKind = generated.terrain === 'water' ? 'water'
     : generated.terrain === 'rock' ? 'rock' : 'ground';
