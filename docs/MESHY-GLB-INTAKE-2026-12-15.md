@@ -1,16 +1,16 @@
 # Meshy GLB intake — 15 December 2026
 
-This change registers five Meshy exports in the Freedom Arena asset catalog. The binaries remain in the supplied archive until they are copied into the runtime asset directory.
+This change registers five Meshy exports in the Freedom Arena asset catalog. The five GLB binaries have since been uploaded to the repository.
 
 ## Import location
 
-Extract the supplied `FreedomArena_Meshy_Assets.zip` and copy the five GLB files to:
+The files are stored at:
 
 ```text
-web/public/assets/3d/meshy/inbox/
+web/public/assets/3d/meshy/
 ```
 
-Preserve the filenames recorded in `web/public/assets/3d/meshy/manifest.json`. Do not replace existing production assets.
+The manifest paths are relative to `web/public/assets/3d/` and point to `meshy/meshy_001_...` through `meshy/meshy_005_...`. Preserve the filenames and binary contents.
 
 ## Integrity and structure
 
@@ -18,14 +18,14 @@ The manifest records the SHA-256, byte size and inspected GLB structure for each
 
 ## Runtime integration policy
 
-The current Babylon.js world renderer already imports GLB assets from `/assets/3d/` and keeps procedural geometry as a fallback. This intake catalog does not automatically attach the five unknown models to live gameplay. First complete binary import, visual classification, scale/origin review and a browser smoke test.
+The current Babylon.js world renderer already imports GLB assets from `/assets/3d/` and keeps procedural geometry as a fallback. The five files are present in the repository, but this intake catalog does not automatically attach the unknown models to live gameplay. First complete SHA-256 verification, glTF validation, visual classification, scale/origin review and a browser smoke test.
 
 Unknown assets remain non-interactive and non-authoritative. Gameplay collision, harvesting, ownership and persistence must remain in the logical world model.
 
 ## Validation checklist
 
-- [ ] Copy all five GLB files to the import location.
-- [ ] Verify SHA-256 against the manifest.
+- [x] Upload all five GLB files to `web/public/assets/3d/meshy/`.
+- [ ] Verify SHA-256 against the manifest in CI or locally.
 - [ ] Run glTF validation.
 - [ ] Import each GLB into a Babylon.js test scene.
 - [ ] Confirm textures, material appearance, scale and pivot.
