@@ -32,8 +32,9 @@ All routes below are server-to-server and require `X-Meshy-Admin-Token`.
 | `GET /api/meshy/tasks/{id}` | Read a task using `GET /openapi/v2/tasks/{id}`. |
 | `POST /api/meshy/tasks/image-to-3d` | Create an Image-to-3D task using the configured create version. |
 | `POST /api/meshy/tasks/multi-image-to-3d` | Create a Multi-Image-to-3D task using the configured create version. |
+| `POST /api/meshy/tasks/retexture` | Create a Retexture task using the configured create version. |
 
-Both create routes accept a JSON object. In v2, endpoint-specific validators reject unknown and removed v1 fields, validate input image counts (one to four for Multi-Image), model compatibility, formats and texture-option conflicts, and require `texture_model` for textured tasks. Multi-Image accepts either `image_urls` or a successful Text-to-Image/Image-to-Image `input_task_id`. The v2 API ignores texture options when `should_texture` is false; the validators preserve that behavior. Neither route silently rewrites legacy v1 fields.
+The create routes accept JSON objects. In v2, endpoint-specific validators reject unknown and removed v1 fields, validate model compatibility, formats and option conflicts, and enforce each endpoint's required inputs. Multi-Image accepts one to four `image_urls` or a successful Text-to-Image/Image-to-Image `input_task_id`. Retexture requires exactly one model source (`input_task_id` or `model_url`), exactly one style input (`texture_prompt`, `texture_image_url`, or `multiview_image_urls`), and an explicit `texture_model`. The v2 Multi-Image API ignores texture options when `should_texture` is false; its validator preserves that behavior. Neither route silently rewrites legacy v1 fields.
 
 Example v2 request:
 
@@ -59,7 +60,7 @@ A successful create returns HTTP 202 and the task ID. If `MESHY_STORAGE_DIR` is 
 
 ## Remaining work
 
-- Add and test the other create families one endpoint at a time: Retexture, Rigging, Animation, and the remaining task families actually needed by Freedom Arena.
+- Add and test the other create families one endpoint at a time: Rigging, Animation, and the remaining task families actually needed by Freedom Arena.
 - Complete endpoint-specific v2 schemas and explicit legacy parameter conversions where the project needs them.
 - Implement webhook receiver only after documented sender authentication is available; `Meshy-Webhook-Version` identifies payload format and is not sender authentication.
 - Add v1/v2 fixtures for all supported task families and execute the PHP test suite on the target runtime.
