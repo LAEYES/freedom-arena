@@ -28,8 +28,8 @@ export type BabylonWorldRuntime = {
   dispose(): void;
 };
 
-const DEFAULT_GRID_WIDTH = 60;
-const DEFAULT_GRID_HEIGHT = 40;
+const DEFAULT_GRID_WIDTH = 64;
+const DEFAULT_GRID_HEIGHT = 64;
 const DEFAULT_TILE_SIZE = 1;
 
 function clampTile(value: number, gridSize: number): number {
