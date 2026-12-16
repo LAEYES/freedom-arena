@@ -46,9 +46,9 @@ if (str_starts_with($route, '/meshy/')) {
 
         if ($method === 'POST' && $route === '/meshy/tasks/multi-image-to-3d') {
             $length = (int)($_SERVER['CONTENT_LENGTH'] ?? 0);
-            if ($length > 28 * 1024 * 1024) respond(['error' => 'payload_too_large'], 413);
+            if ($length > 112 * 1024 * 1024) respond(['error' => 'payload_too_large'], 413);
             $raw = file_get_contents('php://input');
-            if ($raw === false || strlen($raw) > 28 * 1024 * 1024) respond(['error' => 'payload_too_large'], 413);
+            if ($raw === false || strlen($raw) > 112 * 1024 * 1024) respond(['error' => 'payload_too_large'], 413);
             $payload = json_decode($raw, true);
             if (!is_array($payload) || array_is_list($payload)) respond(['error' => 'invalid_json_object'], 400);
 
