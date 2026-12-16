@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import {
   Color3,
+  DynamicTexture,
+  Mesh,
   MeshBuilder,
   PointerEventTypes,
   StandardMaterial,
@@ -78,6 +80,43 @@ function material(scene: ReturnType<typeof createBabylonWorld>['scene'], name: s
   value.diffuseColor = color;
   value.specularColor = Color3.Black();
   return value;
+}
+
+
+function createWorldNameplate(
+  scene: ReturnType<typeof createBabylonWorld>['scene'],
+  id: string,
+  title: string,
+  subtitle: string,
+  position: Vector3,
+  accent: string,
+) {
+  const texture = new DynamicTexture('nameplate-texture-' + id, { width: 512, height: 128 }, scene, true);
+  texture.hasAlpha = true;
+  const ctx = texture.getContext();
+  ctx.clearRect(0, 0, 512, 128);
+  ctx.fillStyle = 'rgba(7, 12, 21, 0.88)';
+  ctx.beginPath();
+  ctx.roundRect(5, 5, 502, 118, 18);
+  ctx.fill();
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  texture.drawText(title.slice(0, 28), 24, 57, 'bold  thirtypx Arial', '#f7f1e7', undefined, undefined, true);
+  texture.drawText(subtitle.slice(0, 42), 24, 94, '22px Arial', '#b9c5d5', undefined, undefined, true);
+  texture.update();
+  const plane = MeshBuilder.CreatePlane('world-nameplate-' + id, { width: 2.15, height: 0.54 }, scene);
+  plane.position.copyFrom(position);
+  plane.billboardMode = Mesh.BILLBOARDMODE_ALL;
+  plane.isPickable = false;
+  const plateMaterial = new StandardMaterial('world-nameplate-material-' + id, scene);
+  plateMaterial.diffuseTexture = texture;
+  plateMaterial.opacityTexture = texture;
+  plateMaterial.emissiveColor = Color3.White();
+  plateMaterial.disableLighting = true;
+  plateMaterial.backFaceCulling = false;
+  plane.material = plateMaterial;
+  return plane;
 }
 
 function worldPosition(x: number, y: number) {
@@ -275,6 +314,14 @@ export function BabylonWorldCanvas(props: Props) {
       marker.position.set(p.x, 0.46, p.z);
       marker.material = npcMaterials[npc.faction];
       marker.metadata = { signal: { type: 'npc', name: npc.name, x: npc.x, y: npc.y } satisfies Signal };
+      createWorldNameplate(
+        scene,
+        npc.id,
+        npc.name,
+        npc.role + ' · ' + npc.faction,
+        new Vector3(p.x, 1.42, p.z),
+        npc.faction === 'Aegis' ? '#83c8ff' : npc.faction === 'Nomads' ? '#e7bd72' : npc.faction === 'Eclipse' ? '#c29aff' : '#c4ccd8',
+      );
     });
 
     const eventPoint = getWorldEventPoint(props.worldEvent);
@@ -291,6 +338,14 @@ export function BabylonWorldCanvas(props: Props) {
     eventMarker.metadata = {
       signal: { type: 'event', name: props.worldEvent.title, x: eventPoint.x, y: eventPoint.y } satisfies Signal,
     };
+    createWorldNameplate(
+      scene,
+      'world-event',
+      props.worldEvent.title,
+      'ÉVÉNEMENT · ' + eventPhase.toUpperCase(),
+      new Vector3(ep.x, 1.05, ep.z),
+      eventPhase === 'expiring' ? '#ff756d' : eventPhase === 'urgent' ? '#f5b75e' : '#72dbe8',
+    );
 
     const remoteMaterial = material(scene, 'remote-player-material', new Color3(0.35, 0.82, 0.72));
     props.remotePlayers.filter((entry) => Date.now() - entry.updatedAt <= 15000).forEach((entry, index) => {
