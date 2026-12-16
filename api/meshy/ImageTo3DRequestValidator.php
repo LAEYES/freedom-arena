@@ -46,6 +46,15 @@ final class ImageTo3DRequestValidator
         if (isset($payload['texture_prompt']) && strlen($payload['texture_prompt']) > 800) {
             throw new InvalidArgumentException('texture_prompt must not exceed 800 characters.');
         }
+        if (isset($payload['ai_model']) && !in_array($payload['ai_model'], ['latest', 'meshy-standard-latest', 'meshy-7.5', 'meshy-7.1', 'meshy-7', 'meshy-6', 'meshy-6-lite', 'meshy-t2', 'meshy-t2.5', 'meshy-t3-preview', 'meshy-smart-topology-latest'], true)) {
+            throw new InvalidArgumentException('Unsupported ai_model for Image-to-3D.');
+        }
+        if (isset($payload['texture_model']) && !in_array($payload['texture_model'], ['meshy-7', 'meshy-n1', 'meshy-6-lite'], true)) {
+            throw new InvalidArgumentException('Unsupported texture_model for Image-to-3D.');
+        }
+        if (isset($payload['pose_mode']) && !in_array($payload['pose_mode'], ['a-pose', 't-pose'], true)) {
+            throw new InvalidArgumentException('pose_mode must be a-pose or t-pose.');
+        }
         if (isset($payload['geometry_resolution']) && !in_array($payload['geometry_resolution'], ['standard', '2k', '4k'], true)) {
             throw new InvalidArgumentException('geometry_resolution must be standard, 2k, or 4k.');
         }
@@ -73,7 +82,7 @@ final class ImageTo3DRequestValidator
         }
         foreach (['target_formats', 'low_poly_target_formats'] as $key) {
             if (array_key_exists($key, $payload)) {
-                if (!is_array($payload[$key]) || !array_is_list($payload[$key])) {
+                if (!is_array($payload[$key]) || !array_is_list($payload[$key]) || ($key === 'target_formats' && $payload[$key] === [])) {
                     throw new InvalidArgumentException($key . ' must be an array.');
                 }
                 $allowedFormats = $key === 'target_formats'
