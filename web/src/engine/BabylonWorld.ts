@@ -69,7 +69,6 @@ export function createBabylonWorld(
   camera.lowerRadiusLimit = 5 * tileSize;
   camera.upperRadiusLimit = 18 * tileSize;
   camera.wheelDeltaPercentage = 0.012;
-  camera.lockedTarget = player;
   camera.attachControl(canvas, true);
 
   const ambient = new HemisphericLight(
@@ -131,6 +130,8 @@ export function createBabylonWorld(
   playerMaterial.emissiveColor = new Color3(0.035, 0.16, 0.24);
   player.material = playerMaterial;
   player.position.y = 0.58 * tileSize;
+
+  camera.lockedTarget = player;
 
   const setPlayerTile = ({ x, y }: { x: number; y: number }) => {
     const tileX = clampTile(x, gridWidth);
