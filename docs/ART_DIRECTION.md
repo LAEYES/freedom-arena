@@ -63,7 +63,7 @@ The existing React structure is retained. This release adds a styling layer; it 
 ## Art pipeline direction
 
 - World: low-poly stylized 3D with readable silhouettes, consistent scale and limited material families.
-- Terrain: biome palette per zone; walkability and collision remain defined by the 2D logical grid.
+- Terrain: continuous 3D biome surfaces; walkability and collision are resolved by the simulation's internal coordinate model, never by a visible 2D tilemap.
 - POIs: landmark silhouette + readable signal marker + interaction metadata.
 - NPCs: faction color identity, unique silhouette or equipment, compact name/activity label.
 - Cards: strong rarity hierarchy, consistent frame geometry, readable stats and selected/equipped state.
