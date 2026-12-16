@@ -147,3 +147,69 @@ input{border-color:var(--fa-line-strong);background:#091321}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Responsive 3D world viewport and zone selector */
+#world .world-layout{min-width:0;grid-template-columns:minmax(0,1fr)}
+#world .world-map{
+  width:100%;
+  height:clamp(360px,64vh,620px);
+  min-height:360px;
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  contain:layout paint;
+  touch-action:pan-y;
+}
+#world .world-map>canvas,
+#world .world-map>.babylon-world-canvas,
+#world .world-map>.world-canvas{
+  display:block;
+  position:absolute;
+  inset:0;
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+}
+#world .world-map>button.zone-node{
+  z-index:8;
+  top:auto!important;
+  bottom:10px!important;
+  left:auto!important;
+  right:auto!important;
+  transform:none!important;
+  width:calc(33.333% - 12px);
+  min-width:0;
+  max-width:220px;
+  padding:8px 7px;
+  display:grid;
+  gap:3px;
+  overflow:hidden;
+  text-align:left;
+  border-radius:10px;
+  background:rgba(7,14,26,.94);
+  backdrop-filter:blur(8px);
+  box-shadow:0 5px 18px rgba(0,0,0,.4);
+}
+#world .world-map>button.zone-node:nth-of-type(1){left:10px!important}
+#world .world-map>button.zone-node:nth-of-type(2){left:50%!important;transform:translateX(-50%)!important}
+#world .world-map>button.zone-node:nth-of-type(3){right:10px!important}
+#world .world-map>button.zone-node strong{
+  display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:clamp(10px,2.4vw,13px);line-height:1.15;
+}
+#world .world-map>button.zone-node span{
+  display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;
+}
+#world .zone-info{min-width:0;overflow-wrap:anywhere}
+#world .zone-info p{line-height:1.45}
+@media(max-width:640px){
+  #world .world-map{height:clamp(360px,58vh,500px);min-height:360px}
+  #world .world-map>button.zone-node{bottom:8px!important;width:calc(33.333% - 10px);padding:7px 5px}
+  #world .world-map>button.zone-node:nth-of-type(1){left:8px!important}
+  #world .world-map>button.zone-node:nth-of-type(3){right:8px!important}
+  #world .world-map>button.zone-node strong{font-size:10px}
+  #world .world-map>button.zone-node span{font-size:8px}
+  #world .zone-info{padding:12px}
+  #world .zone-info p{font-size:13px}
+}
