@@ -6,6 +6,7 @@ declare(strict_types=1);
  * This file performs no network, filesystem, or database operation.
  */
 require_once __DIR__ . '/AdminAuth.php';
+require_once __DIR__ . '/ImageTo3DRequestValidator.php';
 require_once __DIR__ . '/JsonTaskStore.php';
 require_once __DIR__ . '/MeshyClient.php';
 require_once __DIR__ . '/MeshyCurlTransport.php';
