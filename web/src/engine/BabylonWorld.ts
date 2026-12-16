@@ -1,5 +1,5 @@
 import {
-  ArcRotateCamera,
+  FollowCamera,
   Color3,
   Color4,
   DirectionalLight,
@@ -21,7 +21,7 @@ export type BabylonWorldOptions = {
 
 export type BabylonWorldRuntime = {
   scene: Scene;
-  camera: ArcRotateCamera;
+  camera: FollowCamera;
   setPlayerTile(tile: { x: number; y: number }): void;
   dispose(): void;
 };
@@ -56,20 +56,20 @@ export function createBabylonWorld(
 
   const halfWorldX = (gridWidth * tileSize) / 2;
   const halfWorldZ = (gridHeight * tileSize) / 2;
-  const camera = new ArcRotateCamera(
-    'freedom-arena-camera',
-    -Math.PI / 4,
-    Math.PI / 3.1,
-    Math.max(18, Math.max(gridWidth, gridHeight) * tileSize * 0.82),
-    new Vector3(0, 0, 0),
+  const camera = new FollowCamera(
+    'freedom-arena-third-person-camera',
+    new Vector3(0, 5.2, -10.5),
     scene,
   );
-  camera.lowerBetaLimit = 0.25;
-  camera.upperBetaLimit = Math.PI / 2.15;
-  camera.lowerRadiusLimit = 7;
-  camera.upperRadiusLimit = Math.max(gridWidth, gridHeight) * tileSize * 1.8;
-  camera.wheelPrecision = 35;
-  camera.panningSensibility = 75;
+  camera.radius = 10.5 * tileSize;
+  camera.heightOffset = 4.8 * tileSize;
+  camera.rotationOffset = 180;
+  camera.cameraAcceleration = 0.045;
+  camera.maxCameraSpeed = 18 * tileSize;
+  camera.lowerRadiusLimit = 5 * tileSize;
+  camera.upperRadiusLimit = 18 * tileSize;
+  camera.wheelDeltaPercentage = 0.012;
+  camera.lockedTarget = player;
   camera.attachControl(canvas, true);
 
   const ambient = new HemisphericLight(
@@ -140,7 +140,6 @@ export function createBabylonWorld(
   };
   setPlayerTile(options.initialPlayerTile ?? { x: 32, y: 32 });
 
-  camera.setTarget(Vector3.Zero());
   engine.runRenderLoop(() => {
     if (!scene.isDisposed) scene.render();
   });
