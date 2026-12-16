@@ -4,7 +4,6 @@ import {
   Color4,
   DirectionalLight,
   Engine,
-  FogMode,
   ShadowGenerator,
   HemisphericLight,
   MeshBuilder,
@@ -56,7 +55,7 @@ export function createBabylonWorld(
   });
   const scene = new Scene(engine);
   scene.clearColor = new Color4(0.025, 0.04, 0.075, 1);
-  scene.fogMode = FogMode.EXP2;
+  scene.fogMode = Scene.FOGMODE_EXP2;
   scene.fogColor = new Color3(0.16, 0.21, 0.25);
   scene.fogDensity = 0.0028;
   scene.imageProcessingConfiguration.exposure = 1.05;
