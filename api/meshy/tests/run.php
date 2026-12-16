@@ -32,10 +32,14 @@ $invalidImageCases = [
     ['image_url' => 'https://cdn.example.test/a.png', 'hd_texture' => true],
     ['image_url' => 'https://cdn.example.test/a.png', 'alpha_thumbnail' => true],
     ['image_url' => 'https://cdn.example.test/a.png', 'should_texture' => true],
-    ['image_url' => 'https://cdn.example.test/a.png', 'should_texture' => false, 'enable_pbr' => true],
     ['image_url' => 'https://cdn.example.test/a.png', 'should_texture' => true, 'texture_model' => 'meshy-7', 'texture_prompt' => 'stone', 'texture_image_url' => 'https://cdn.example.test/style.png'],
     ['image_url' => 'https://cdn.example.test/a.png', 'auto_polycount' => true, 'target_polycount' => 1000],
     ['image_url' => 'https://cdn.example.test/a.png', 'thumbnail_resolution' => 768],
+    ['image_url' => 'https://cdn.example.test/a.png', 'ai_model' => 'unknown-model'],
+    ['image_url' => 'https://cdn.example.test/a.png', 'pose_mode' => 'upright'],
+    ['image_url' => 'https://cdn.example.test/a.png', 'should_texture' => true, 'texture_model' => 'meshy-n1', 'texture_prompt' => 'stone'],
+    ['image_url' => 'https://cdn.example.test/a.png', 'should_texture' => true, 'texture_model' => 'meshy-n1', 'texture_resolution' => '4k'],
+    ['image_url' => 'https://cdn.example.test/a.png', 'ai_model' => 'meshy-6', 'add_low_poly' => true],
 ];
 foreach ($invalidImageCases as $index => $candidate) {
     $rejected = false;
@@ -46,6 +50,10 @@ foreach ($invalidImageCases as $index => $candidate) {
 check(
     ImageTo3DRequestValidator::validate(['input_task_id' => 'source_task', 'should_texture' => false])['input_task_id'] === 'source_task',
     'input_task_id with untextured output accepted'
+);
+check(
+    ImageTo3DRequestValidator::validate(['image_url' => 'https://cdn.example.test/a.png', 'should_texture' => false, 'enable_pbr' => true])['enable_pbr'] === true,
+    'v2 ignores texture options when should_texture is false'
 );
 
 $validAdminToken = str_repeat('a', 48);
@@ -111,4 +119,4 @@ try {
     @rmdir($dir);
 }
 
-echo "PASS: Meshy bootstrap, HTTPS transport guard, admin auth gate, Image-to-3D v2 validation, v1/v2 routes, normalization, webhook versioning, JSON persistence\n";
+echo "PASS: Meshy bootstrap, HTTPS transport guard, admin auth gate, Image-to-3D v2 validation (including ignored texture flags), v1/v2 routes, normalization, webhook versioning, JSON persistence\n";
