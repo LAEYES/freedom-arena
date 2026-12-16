@@ -35,6 +35,10 @@ final class MeshyClient
         $path=$this->isV2TaskRoute($endpoint,$creativeLab)?'/openapi/v2/tasks':'/openapi/v1/'.$this->segment($endpoint);
         return $this->request('GET',$path,$query);
     }
+    public function listAnimationLibrary(array $query=[]): array
+    {
+        return $this->request('GET','/openapi/v2/animations/library',$query);
+    }
     public function streamTask(string $endpoint,string $taskId,bool $creativeLab=false): array
     {
         $path=$this->isV2TaskRoute($endpoint,$creativeLab)?'/openapi/v2/tasks/'.$this->segment($taskId).'/stream':'/openapi/v1/'.$this->segment($endpoint).'/'.$this->segment($taskId).'/stream';
