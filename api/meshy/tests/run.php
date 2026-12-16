@@ -260,6 +260,11 @@ $v1->createTask('animations', ['rig_task_id' => 'rig', 'action_id' => 1]);
 check(str_contains($requests[11]['url'], '/openapi/v1/animations'), 'v1 Animation create route');
 $v2->createTask('animations', ['rig_task_id' => 'rig', 'action_id' => 1]);
 check(str_contains($requests[12]['url'], '/openapi/v2/animations'), 'v2 Animation create route');
+$v2->listAnimationLibrary(['search' => 'walk', 'action_ids' => '1,2']);
+check(str_contains($requests[13]['url'], '/openapi/v2/animations/library'), 'v2 animation library read route');
+parse_str((string)parse_url($requests[13]['url'], PHP_URL_QUERY), $libraryQuery);
+check(($libraryQuery['search'] ?? null) === 'walk' && ($libraryQuery['action_ids'] ?? null) === '1,2', 'animation library filters encoded correctly');
+
 
 
 
@@ -299,4 +304,4 @@ try {
     @rmdir($dir);
 }
 
-echo "PASS: Meshy bootstrap, HTTPS transport guard, admin auth gate, Image-to-3D, Multi-Image-to-3D, Retexture, Rigging and Animation v2 validation, v1/v2 routes, normalization, webhook versioning, JSON persistence\n";
+echo "PASS: Meshy bootstrap, HTTPS transport guard, admin auth gate, Image-to-3D, Multi-Image-to-3D, Retexture, Rigging and Animation v2 validation, v1/v2 routes and animation library query, normalization, webhook versioning, JSON persistence\n";
