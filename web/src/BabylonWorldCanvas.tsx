@@ -102,7 +102,7 @@ function createWorldNameplate(
   ctx.strokeStyle = accent;
   ctx.lineWidth = 4;
   ctx.stroke();
-  texture.drawText(title.slice(0, 28), 24, 57, 'bold  thirtypx Arial', '#f7f1e7', undefined, undefined, true);
+  texture.drawText(title.slice(0, 28), 24, 57, 'bold 30px Arial', '#f7f1e7', undefined, undefined, true);
   texture.drawText(subtitle.slice(0, 42), 24, 94, '22px Arial', '#b9c5d5', undefined, undefined, true);
   texture.update();
   const plane = MeshBuilder.CreatePlane('world-nameplate-' + id, { width: 2.15, height: 0.54 }, scene);
