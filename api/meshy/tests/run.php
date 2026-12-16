@@ -8,6 +8,16 @@ function check(bool $condition, string $message): void
     if (!$condition) throw new RuntimeException('FAIL: ' . $message);
 }
 
+$transportGuard = new MeshyCurlTransport();
+$transportRejected = false;
+try { $transportGuard('GET', 'http://api.meshy.ai/openapi/v2/tasks', [], null); }
+catch (InvalidArgumentException) { $transportRejected = true; }
+check($transportRejected, 'transport rejects non-HTTPS URLs before network access');
+$hostRejected = false;
+try { $transportGuard('GET', 'https://example.test/openapi/v2/tasks', [], null); }
+catch (InvalidArgumentException) { $hostRejected = true; }
+check($hostRejected, 'transport rejects non-Meshy hosts before network access');
+
 $validAdminToken = str_repeat('a', 48);
 check(!MeshyAdminAuth::isAuthorized(null, $validAdminToken), 'missing admin token rejected');
 check(!MeshyAdminAuth::isAuthorized($validAdminToken, null), 'missing server secret rejected');
@@ -69,4 +79,4 @@ try {
     @rmdir($dir);
 }
 
-echo "PASS: Meshy bootstrap, admin auth gate, v1/v2 routes, normalization, webhook versioning, JSON persistence\n";
+echo "PASS: Meshy bootstrap, HTTPS transport guard, admin auth gate, v1/v2 routes, normalization, webhook versioning, JSON persistence\n";
