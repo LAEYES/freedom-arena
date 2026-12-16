@@ -235,7 +235,28 @@ if (str_starts_with($route, '/meshy/')) {
         if ($method !== 'GET') respond(['error' => 'method_not_allowed'], 405);
         // Task reads always use the unified v2 endpoint, even while creates default to v1.
         $client = new MeshyClient($apiKey, 'v2', $transport);
-        if ($route === '/meshy/tasks') {
+        if ($route === '/meshy/animations/library') {
+            $query = [];
+            foreach (['search', 'category', 'sub_category'] as $key) {
+                if (isset($_GET[$key])) {
+                    if (!is_string($_GET[$key])) respond(['error' => 'invalid_' . $key], 400);
+                    $query[$key] = $_GET[$key];
+                }
+            }
+            if (isset($_GET['action_ids'])) {
+                $ids = $_GET['action_ids'];
+                if (!is_string($ids) || !preg_match('/^\\d+(,\\d+){0,199}$/', $ids)) {
+                    respond(['error' => 'invalid_action_ids'], 400);
+                }
+                $query['action_ids'] = $ids;
+            }
+            $upstream = $client->listAnimationLibrary($query);
+            if (($upstream['status'] ?? 0) >= 200 && ($upstream['status'] ?? 0) < 300) {
+                $body = is_array($upstream['body'] ?? null) ? $upstream['body'] : [];
+            } else {
+                $body = ['error' => 'meshy_upstream_error', 'details' => $upstream['body'] ?? null];
+            }
+        } elseif ($route === '/meshy/tasks') {
             $query = [];
             if (isset($_GET['type'])) {
                 $type = (string)$_GET['type'];
