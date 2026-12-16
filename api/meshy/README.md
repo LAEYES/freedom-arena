@@ -5,7 +5,7 @@ This integration is isolated under `api/meshy/`. It keeps the API key and admini
 ## Version policy
 
 - `MESHY_API_VERSION` defaults to `v1`; accepted values are `v1` and `v2`.
-- Image-to-3D creation follows this switch. The v1 payload is passed through unchanged; v2 requests are strictly validated before an outbound call.
+- Image-to-3D and Text-to-Image creation follow this switch. The v1 payload is passed through unchanged; v2 requests are strictly validated before an outbound call.
 - Task reads always use the unified v2 task routes, regardless of the create-version switch.
 - Text-to-3D creation remains on its documented v2-only route.
 - Creative Lab remains pinned to v1.
@@ -31,7 +31,7 @@ All routes below are server-to-server and require `X-Meshy-Admin-Token`.
 | `GET /api/meshy/tasks` | List tasks using `GET /openapi/v2/tasks`; accepts `type`, `page_num`, `page_size`, `sort_by`. |
 | `GET /api/meshy/tasks/{id}` | Read a task using `GET /openapi/v2/tasks/{id}`. |
 | `GET /api/meshy/animations/library` | Read the v2 animation catalogue; supports `search`, `category`, `sub_category`, and comma-separated `action_ids` (up to 200). |
-| `POST /api/meshy/tasks/image-to-3d` | Create an Image-to-3D task using the configured create version. |
+| `POST /api/meshy/tasks/image-to-3d` | Create an Image-to-3D task using the configured create version. |\n| `POST /api/meshy/tasks/text-to-image` | Create a Text-to-Image task using the configured create version. |
 | `POST /api/meshy/tasks/multi-image-to-3d` | Create a Multi-Image-to-3D task using the configured create version. |
 | `POST /api/meshy/tasks/retexture` | Create a Retexture task using the configured create version. |
 | `POST /api/meshy/tasks/rigging` | Create a Rigging task using the configured create version. |
@@ -40,7 +40,7 @@ All routes below are server-to-server and require `X-Meshy-Admin-Token`.
 | `POST /api/meshy/tasks/resize` | Create a Resize task using the configured create version. |
 | `POST /api/meshy/tasks/convert` | Create a Convert task using the configured create version. |
 
-The create routes accept JSON objects. In v2, endpoint-specific validators reject unknown and removed v1 fields, validate model compatibility, formats and option conflicts, and enforce each endpoint's required inputs. Multi-Image accepts one to four `image_urls` or a successful Text-to-Image/Image-to-Image `input_task_id`. Retexture requires exactly one model source (`input_task_id` or `model_url`), exactly one style input (`texture_prompt`, `texture_image_url`, or `multiview_image_urls`), and an explicit `texture_model`. Rigging validates the model source, biped/quadruped mode, height, supported skeleton templates and finger-bone constraints; v2 deliberately rejects the removed `texture_image_url` parameter. Animation requires one successful rig task and exactly one selector (`action_id`, `action_ids`, or `motion_task_id`), and validates merged action counts and post-processing settings. The animation library reader uses the free v2 catalogue endpoint and does not create tasks or consume credits. Remesh accepts only its documented v2 fields; the removed `resize_height`, `resize_longest_side`, `origin_at`, `auto_size`, `convert_format_only`, and `alpha_thumbnail` fields are rejected. Resize accepts the documented size/origin operations, including `origin_at` alone. Convert requires a non-empty `target_formats` array. The migration reference does not specify all enum/value constraints for these transform fields, so those are left to Meshy's API validation rather than guessed locally. The v2 Multi-Image API ignores texture options when `should_texture` is false; its validator preserves that behavior. Neither route silently rewrites legacy v1 fields.
+The create routes accept JSON objects. In v2, endpoint-specific validators reject unknown and removed v1 fields, validate model compatibility, formats and option conflicts, and enforce each endpoint's required inputs. Text-to-Image validates the documented model IDs, prompt, aspect ratios, pose modes, and multi-view conflicts. The v2 `background` field defaults to `transparent`; `remove_background` is rejected in v2, while v1 requests retain it unchanged. The v2 task returns generated PNG URLs under `output.image_urls`. Multi-Image accepts one to four `image_urls` or a successful Text-to-Image/Image-to-Image `input_task_id`. Retexture requires exactly one model source (`input_task_id` or `model_url`), exactly one style input (`texture_prompt`, `texture_image_url`, or `multiview_image_urls`), and an explicit `texture_model`. Rigging validates the model source, biped/quadruped mode, height, supported skeleton templates and finger-bone constraints; v2 deliberately rejects the removed `texture_image_url` parameter. Animation requires one successful rig task and exactly one selector (`action_id`, `action_ids`, or `motion_task_id`), and validates merged action counts and post-processing settings. The animation library reader uses the free v2 catalogue endpoint and does not create tasks or consume credits. Remesh accepts only its documented v2 fields; the removed `resize_height`, `resize_longest_side`, `origin_at`, `auto_size`, `convert_format_only`, and `alpha_thumbnail` fields are rejected. Resize accepts the documented size/origin operations, including `origin_at` alone. Convert requires a non-empty `target_formats` array. The migration reference does not specify all enum/value constraints for these transform fields, so those are left to Meshy's API validation rather than guessed locally. The v2 Multi-Image API ignores texture options when `should_texture` is false; its validator preserves that behavior. Neither route silently rewrites legacy v1 fields.
 
 Example v2 request:
 
@@ -66,7 +66,7 @@ A successful create returns HTTP 202 and the task ID. If `MESHY_STORAGE_DIR` is 
 
 ## Remaining work
 
-- Add and test Text-to-Image, Image-to-Image, Text-to-Motion and Video-to-Motion after confirming project scope and reviewing their endpoint-specific request schemas.
+- Add and test Image-to-Image, Text-to-Motion and Video-to-Motion only if they are later approved for project scope.
 - Complete endpoint-specific v2 schemas and explicit legacy parameter conversions where the project needs them.
 - Implement webhook receiver only after documented sender authentication is available; `Meshy-Webhook-Version` identifies payload format and is not sender authentication.
 - Add v1/v2 fixtures for all supported task families and execute the PHP test suite on the target runtime.
